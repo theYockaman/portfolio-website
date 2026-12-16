@@ -2,18 +2,33 @@
   "profile": {
     "name": "Nathan Yockey",
     "pitch": "I build automation and AI tools, and the systems behind supply-chain work.",
-    "roles": ["Software engineering", "Supply-chain systems (Oracle OTM)", "AI and automation"],
+    "roles": [
+      "Software engineering",
+      "Supply-chain systems (Oracle OTM)",
+      "AI and automation"
+    ],
     "location": "",
     "email": "",
     "availability": "Open to new roles",
     "about": "I work where software meets operations. On the supply-chain side that means transportation and warehouse systems: Oracle Transportation Management (OTM), cycle counts, freight spot bids, and the reports and automation that keep them accurate.\n\nOn the software side I build the tools I wish I had: self-hosted apps on my own FastAPI and React template, an AI assistant and the libraries behind it, and a design system they all share. I care about tools people actually use: fast, accessible, easy to run, and judged by the time they save.",
     "links": [
-      {"label": "GitHub", "url": "https://github.com/theYockaman"}
+      {
+        "label": "GitHub",
+        "url": "https://github.com/theYockaman"
+      }
     ],
     "photo": "",
     "resume": "",
     "accent": "#2563eb",
-    "seo_description": "Nathan Yockey builds automation and AI tools, and the systems behind supply-chain work: Oracle OTM, cycle counts, freight, and self-hosted software."
+    "seo_description": "Nathan Yockey builds automation and AI tools, and the systems behind supply-chain work: Oracle OTM, cycle counts, freight, and self-hosted software.",
+    "github_username": "theYockaman",
+    "github_hidden": [
+      "nexus-trading",
+      "black-jack",
+      "modern-grocy",
+      "torrent-utility",
+      "theYockaman"
+    ]
   },
   "projects": [
     {
@@ -25,11 +40,21 @@
       "problem": "Counts ran on a fixed rotation. Some locations went months without a count while others were counted again and again, nobody could see at a glance which locations were overdue, and proving quarterly coverage took manual work.",
       "built": "A schedule built around one number per location: **days since last count**.\n\n- Each location's last count date sets its priority, so the longest-uncounted locations come up first.\n- Any location at 90 days or more gets a quarterly flag, so it's counted before the quarter closes.\n- A daily list of what to count, sized to the team's capacity.\n- A simple coverage view: counted this quarter, due soon, overdue.",
       "result": "{{fill: e.g. quarterly coverage went from X% to Y%; overdue locations dropped from A to B}}. Counters start each day with a clear list instead of guessing.",
-      "tech": ["Inventory control", "Cycle counting", "Scheduling", "Reporting"],
+      "tech": [
+        "Inventory control",
+        "Cycle counting",
+        "Scheduling",
+        "Reporting"
+      ],
       "repo_url": "",
       "repo_public": false,
       "live_url": "",
-      "images": [{"src": "", "alt": "The count list, sorted by days since last count, with quarterly flags"}]
+      "images": [
+        {
+          "src": "",
+          "alt": "The count list, sorted by days since last count, with quarterly flags"
+        }
+      ]
     },
     {
       "slug": "spot-bid-cleanup",
@@ -40,11 +65,20 @@
       "problem": "Spot bids for loads that were already awarded, expired or cancelled stayed open in the transportation system. Planners removed them by hand every week, and the stale bids cluttered the board and risked a carrier acting on a load that was gone.",
       "built": "A scheduled job that finds bids that should be closed and removes them safely:\n\n- Clear rules for \"stale\": awarded elsewhere, past its window, or the shipment cancelled.\n- A dry-run report first, so the rules were checked before anything changed.\n- Every removal is logged with its reason.\n- Anything unusual goes to a person instead of being removed.",
       "result": "{{fill: e.g. N hours a week saved; M stale bids cleared a month}}. The bid board shows only live loads.",
-      "tech": ["Oracle OTM", "Freight procurement", "Automation"],
+      "tech": [
+        "Oracle OTM",
+        "Freight procurement",
+        "Automation"
+      ],
       "repo_url": "",
       "repo_public": false,
       "live_url": "",
-      "images": [{"src": "", "alt": "The removal log: each bid, why it was removed, and when"}]
+      "images": [
+        {
+          "src": "",
+          "alt": "The removal log: each bid, why it was removed, and when"
+        }
+      ]
     },
     {
       "slug": "winston",
@@ -55,11 +89,22 @@
       "problem": "Everyday work questions and small tasks are spread across files, calendars and tools. A generic chatbot can't see them, and can't be trusted to act on them without a person in the loop.",
       "built": "A Python monorepo that runs on my own server:\n\n- A FastAPI API and a background worker for long-running and scheduled work.\n- Tools exposed over MCP, with approval steps before anything changes.\n- Notifications by email, SMS, push and web push, with quiet hours, digests and escalation.\n- A web UI with its own design system and AI color states.",
       "result": "{{fill: who uses it and what it saves, e.g. daily briefings, hours saved a week}}",
-      "tech": ["Python", "FastAPI", "MCP", "LLMs", "TypeScript"],
+      "tech": [
+        "Python",
+        "FastAPI",
+        "MCP",
+        "LLMs",
+        "TypeScript"
+      ],
       "repo_url": "https://github.com/theYockaman/winston",
       "repo_public": false,
       "live_url": "",
-      "images": [{"src": "", "alt": "Winston's chat with a tool call waiting for approval"}]
+      "images": [
+        {
+          "src": "",
+          "alt": "Winston's chat with a tool call waiting for approval"
+        }
+      ]
     },
     {
       "slug": "ai-kit",
@@ -70,11 +115,22 @@
       "problem": "Every AI app I built was solving the same plumbing again: model providers, tool calling, conversation memory and retrieval, each slightly different and separately tested.",
       "built": "One library the apps share:\n\n- Async agents with manifests, personas and bundled skills.\n- Provider adapters for local models (Ollama) and hosted ones, plus an OpenAI-compatible gateway.\n- Tool calling, conversation memory and retrieval (RAG) as parts you compose.\n- Routing that picks the right agent for a request.",
       "result": "New AI features start from tested parts instead of copied code. {{fill: number of apps using it, or another measure}}",
-      "tech": ["Python", "asyncio", "LLMs", "RAG", "Ollama"],
+      "tech": [
+        "Python",
+        "asyncio",
+        "LLMs",
+        "RAG",
+        "Ollama"
+      ],
       "repo_url": "https://github.com/theYockaman/ai-kit",
       "repo_public": false,
       "live_url": "",
-      "images": [{"src": "", "alt": "An agent definition and its run trace"}]
+      "images": [
+        {
+          "src": "",
+          "alt": "An agent definition and its run trace"
+        }
+      ]
     },
     {
       "slug": "knowledge-core",
@@ -85,13 +141,25 @@
       "problem": "Team documents lived in shared drives that AI tools couldn't search safely: no per-person permissions, no history, and no way to let an assistant read only what a person is allowed to see.",
       "built": "A file server built for people and AI together:\n\n- Folders, shared spaces, versions, trash and an audit log, with per-user permissions.\n- Text extraction and semantic search across documents.\n- An MCP server, so Open WebUI, Claude and n8n can search and read files with the user's own access.\n- Signed webhooks and an event feed for automations.",
       "result": "Documents and AI tools share one permission model. {{fill: e.g. files indexed, teams using it}}",
-      "tech": ["PostgreSQL", "Fastify", "React", "MCP", "Semantic search"],
+      "tech": [
+        "PostgreSQL",
+        "Fastify",
+        "React",
+        "MCP",
+        "Semantic search"
+      ],
       "repo_url": "https://github.com/theYockaman/knowledge-core",
       "repo_public": false,
       "live_url": "",
       "images": [
-        {"src": "knowledge-core-files.webp", "alt": "KnowledgeCore's file manager"},
-        {"src": "knowledge-core-dark.webp", "alt": "A Markdown file's preview, details and tags, in the dark theme"}
+        {
+          "src": "knowledge-core-files.webp",
+          "alt": "KnowledgeCore's file manager"
+        },
+        {
+          "src": "knowledge-core-dark.webp",
+          "alt": "A Markdown file's preview, details and tags, in the dark theme"
+        }
       ]
     },
     {
@@ -103,11 +171,22 @@
       "problem": "Running a dozen self-hosted apps meant a dozen tabs, terminals and dashboards: checking containers, re-running scripts, and tracking what's open on GitHub were all separate chores.",
       "built": "A dashboard on my app template (FastAPI, React, Docker):\n\n- An Apps page with every app's Docker containers, stats and logs, read-only through a locked-down proxy.\n- A Script Runner bench to run, schedule and edit scripts.\n- Automations: KnowledgeCore events start Script Runner scripts.\n- A GitHub page of everything open across repositories.",
       "result": "{{fill: e.g. one place instead of N tools; time saved a week}}",
-      "tech": ["Python", "FastAPI", "React", "Docker", "MCP"],
+      "tech": [
+        "Python",
+        "FastAPI",
+        "React",
+        "Docker",
+        "MCP"
+      ],
       "repo_url": "https://github.com/theYockaman/workbench",
       "repo_public": false,
       "live_url": "",
-      "images": [{"src": "", "alt": "Workbench's dashboard tiles and app list"}]
+      "images": [
+        {
+          "src": "",
+          "alt": "Workbench's dashboard tiles and app list"
+        }
+      ]
     },
     {
       "slug": "hermit",
@@ -118,11 +197,22 @@
       "problem": "Working across many servers meant juggling terminal windows, retyping long commands, and losing sessions whenever a connection dropped.",
       "built": "A cross-platform Electron app:\n\n- Split panes and saved layouts.\n- tmux sessions that survive disconnects.\n- One-click passwordless SSH setup.\n- Quick commands with prompts for the parts that change.",
       "result": "{{fill: e.g. hosts managed, setup time per server}}",
-      "tech": ["TypeScript", "Electron", "xterm.js", "SSH", "tmux"],
+      "tech": [
+        "TypeScript",
+        "Electron",
+        "xterm.js",
+        "SSH",
+        "tmux"
+      ],
       "repo_url": "https://github.com/theYockaman/hermit",
       "repo_public": false,
       "live_url": "",
-      "images": [{"src": "", "alt": "Hermit with split panes and the host list"}]
+      "images": [
+        {
+          "src": "",
+          "alt": "Hermit with split panes and the host list"
+        }
+      ]
     },
     {
       "slug": "ui-kit",
@@ -133,18 +223,33 @@
       "problem": "Each app had its own buttons, tables and sign-in screens, so every new app started with UI work and none of them looked or behaved alike.",
       "built": "One package every app uses:\n\n- 150+ accessible components with one-color theming, light and dark.\n- 21 page templates, from dashboards to sign-in flows.\n- Google, Apple and passkey sign-in, AI chat parts, and a server-side DataGrid.\n- Design tokens shared with non-React pages (this site uses them).",
       "result": "New apps get a consistent, accessible UI from day one. {{fill: number of apps using it}}",
-      "tech": ["React", "TypeScript", "Accessibility", "Design systems", "Vite"],
+      "tech": [
+        "React",
+        "TypeScript",
+        "Accessibility",
+        "Design systems",
+        "Vite"
+      ],
       "repo_url": "https://github.com/theYockaman/ui-kit",
       "repo_public": false,
       "live_url": "",
-      "images": [{"src": "ui-kit-app-layout.webp", "alt": "ui-kit's app layout template in light and dark"}]
+      "images": [
+        {
+          "src": "ui-kit-app-layout.webp",
+          "alt": "ui-kit's app layout template in light and dark"
+        }
+      ]
     },
     {
       "slug": "script-runner",
       "title": "Script Runner",
       "kind": "engineering",
       "summary": "A web UI for adding, editing and running scripts continuously or on a cron schedule, packaged for Docker.",
-      "tech": ["Python", "Docker", "Cron"],
+      "tech": [
+        "Python",
+        "Docker",
+        "Cron"
+      ],
       "repo_url": "https://github.com/theYockaman/script-runner",
       "repo_public": true
     },
@@ -153,7 +258,11 @@
       "title": "notifications-kit",
       "kind": "engineering",
       "summary": "A self-hosted alert hub: apps send events, and rules route them to email, SMS, push, Discord or webhooks, with quiet hours and digests. This site's contact form uses it.",
-      "tech": ["Python", "FastAPI", "Webhooks"],
+      "tech": [
+        "Python",
+        "FastAPI",
+        "Webhooks"
+      ],
       "repo_url": "https://github.com/theYockaman/notifications-kit",
       "repo_public": false
     },
@@ -162,7 +271,13 @@
       "title": "App template",
       "kind": "engineering",
       "summary": "The template my apps start from: FastAPI API, background worker and CLI, web UI, Docker, sign-in, audit log, backups and Playwright tests. This site is built on it.",
-      "tech": ["Python", "FastAPI", "TypeScript", "Docker", "Playwright"],
+      "tech": [
+        "Python",
+        "FastAPI",
+        "TypeScript",
+        "Docker",
+        "Playwright"
+      ],
       "repo_url": "https://github.com/theYockaman/app-template",
       "repo_public": false
     },
@@ -171,7 +286,10 @@
       "title": "tool-kit",
       "kind": "ai",
       "summary": "Typed tools, middleware, provider adapters and MCP integration for AI agents.",
-      "tech": ["Python", "MCP"],
+      "tech": [
+        "Python",
+        "MCP"
+      ],
       "repo_url": "https://github.com/theYockaman/tool-kit",
       "repo_public": false
     },
@@ -180,7 +298,11 @@
       "title": "webscraping-kit",
       "kind": "engineering",
       "summary": "A TypeScript npm package of Selenium WebDriver helpers for web automation: find, click, type, run scripts and download media.",
-      "tech": ["TypeScript", "Selenium", "npm"],
+      "tech": [
+        "TypeScript",
+        "Selenium",
+        "npm"
+      ],
       "repo_url": "https://github.com/theYockaman/webscraping-kit",
       "repo_public": true
     },
@@ -189,7 +311,12 @@
       "title": "YockeyCrop",
       "kind": "engineering",
       "summary": "Cross-platform installers for self-hosting separate AI and application servers (Ollama, Open WebUI, n8n and more), with scheduled backups, recovery tools and private HTTPS networking.",
-      "tech": ["Bash", "PowerShell", "Docker", "Self-hosting"],
+      "tech": [
+        "Bash",
+        "PowerShell",
+        "Docker",
+        "Self-hosting"
+      ],
       "repo_url": "https://github.com/theYockaman/yockey-crop",
       "repo_public": false
     },
@@ -198,7 +325,11 @@
       "title": "Ticketing system",
       "kind": "engineering",
       "summary": "Self-hosted ticketing with per-company submission links, a client portal, projects, time tracking and invoices.",
-      "tech": ["Next.js", "PostgreSQL", "Docker"],
+      "tech": [
+        "Next.js",
+        "PostgreSQL",
+        "Docker"
+      ],
       "repo_url": "https://github.com/theYockaman/ticketing-system",
       "repo_public": false
     },
@@ -207,7 +338,10 @@
       "title": "Workforce Hub",
       "kind": "engineering",
       "summary": "Self-hosted time and attendance: clock-in from an account or a front-desk kiosk, paid absences, timesheet approvals and payroll reports.",
-      "tech": ["Node.js", "Docker"],
+      "tech": [
+        "Node.js",
+        "Docker"
+      ],
       "repo_url": "https://github.com/theYockaman/workforce-hub",
       "repo_public": false
     },
@@ -216,7 +350,11 @@
       "title": "Test harness",
       "kind": "engineering",
       "summary": "Runs projects in Docker sandboxes and checks them end to end: UI, accessibility, design and visual regression, with a CLI and a results dashboard.",
-      "tech": ["Docker", "Playwright", "Accessibility testing"],
+      "tech": [
+        "Docker",
+        "Playwright",
+        "Accessibility testing"
+      ],
       "repo_url": "https://github.com/theYockaman/test-harness",
       "repo_public": false
     },
@@ -225,7 +363,11 @@
       "title": "network-kit",
       "kind": "engineering",
       "summary": "Installers and a menu for static IPs, Tailscale, a PXE boot server and private DNS with HTTPS.",
-      "tech": ["Bash", "PowerShell", "Networking"],
+      "tech": [
+        "Bash",
+        "PowerShell",
+        "Networking"
+      ],
       "repo_url": "https://github.com/theYockaman/network-kit",
       "repo_public": true
     }
@@ -243,7 +385,12 @@
         "Automated the removal of stale freight spot bids: {{fill: hours saved a week or bids cleared a month}}.",
         "Reorganized Oracle OTM menus for daily work: {{fill: users affected, clicks or time saved}}."
       ],
-      "tech": ["Oracle OTM", "SQL", "Automation", "Reporting"]
+      "tech": [
+        "Oracle OTM",
+        "SQL",
+        "Automation",
+        "Reporting"
+      ]
     },
     {
       "company": "GoldenShield",
@@ -256,7 +403,12 @@
         "{{fill: a measurable win, e.g. systems moved in-house, uptime, or hours saved a month}}",
         "{{fill: a second win, e.g. a manual process you automated and what it saved}}"
       ],
-      "tech": ["Linux", "Docker", "Python", "Backups"]
+      "tech": [
+        "Linux",
+        "Docker",
+        "Python",
+        "Backups"
+      ]
     },
     {
       "company": "Independent projects",
@@ -270,15 +422,70 @@
         "Built an app template (FastAPI API, worker, CLI, React UI, Docker, tests) that new apps start from, and moved existing apps onto it.",
         "{{fill: a measurable win, e.g. apps shipped or people using them}}"
       ],
-      "tech": ["Python", "FastAPI", "React", "TypeScript", "Docker"]
+      "tech": [
+        "Python",
+        "FastAPI",
+        "React",
+        "TypeScript",
+        "Docker"
+      ]
     }
   ],
+  "education": [],
+  "certifications": [],
   "skills": [
-    {"name": "Supply-chain systems", "skills": ["Oracle Transportation Management (OTM)", "Cycle counting", "Inventory control", "Freight spot bids", "Warehouse and transportation workflows", "Operational reporting"]},
-    {"name": "AI and automation", "skills": ["LLM agents", "RAG and semantic search", "MCP tools", "Ollama (local models)", "Claude and OpenAI APIs", "n8n", "Selenium"]},
-    {"name": "Software engineering", "skills": ["Python", "FastAPI", "SQLAlchemy", "TypeScript", "React", "Node.js", "Electron", "PostgreSQL", "SQLite", "REST APIs"]},
-    {"name": "Quality and operations", "skills": ["pytest", "Playwright", "Accessibility (WCAG)", "Docker and Compose", "Linux servers", "Caddy and HTTPS", "Backups and restore"]}
+    {
+      "name": "Supply-chain systems",
+      "skills": [
+        "Oracle Transportation Management (OTM)",
+        "Cycle counting",
+        "Inventory control",
+        "Freight spot bids",
+        "Warehouse and transportation workflows",
+        "Operational reporting"
+      ]
+    },
+    {
+      "name": "AI and automation",
+      "skills": [
+        "LLM agents",
+        "RAG and semantic search",
+        "MCP tools",
+        "Ollama (local models)",
+        "Claude and OpenAI APIs",
+        "n8n",
+        "Selenium"
+      ]
+    },
+    {
+      "name": "Software engineering",
+      "skills": [
+        "Python",
+        "FastAPI",
+        "SQLAlchemy",
+        "TypeScript",
+        "React",
+        "Node.js",
+        "Electron",
+        "PostgreSQL",
+        "SQLite",
+        "REST APIs"
+      ]
+    },
+    {
+      "name": "Quality and operations",
+      "skills": [
+        "pytest",
+        "Playwright",
+        "Accessibility (WCAG)",
+        "Docker and Compose",
+        "Linux servers",
+        "Caddy and HTTPS",
+        "Backups and restore"
+      ]
+    }
   ],
+  "media": [],
   "posts": [
     {
       "slug": "days-since-last-count",

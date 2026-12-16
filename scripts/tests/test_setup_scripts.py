@@ -143,7 +143,7 @@ def test_install_on_a_new_computer_makes_the_admin_and_starts(repo: Path, flavou
         "run --rm users create-admin ada",
         "up -d --wait",
     ]
-    assert "http://127.0.0.1:8099" in out
+    assert "http://127.0.0.1:8190" in out
     assert not (repo / "infra" / ".env").exists()
 
 

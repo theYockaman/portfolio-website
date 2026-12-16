@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from portfolio.core.config import AppConfig
 from portfolio.features.contact import delivery
 from portfolio.features.contact.models import MessageRow
+from portfolio.integrations import webhook
 
 EMAIL = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$")
 
@@ -133,6 +134,14 @@ class ContactService:
             delivery.SENDERS[channel](self.cfg, out)
         except Exception as exc:  # noqa: BLE001 - any failure is retried
             row.last_error = f"{channel}: {exc}"[:500]
+            if isinstance(exc, webhook.Rejected):
+                # A bad token or field: go straight to email if there is one, else give up.
+                if delivery.channels(self.cfg)["email"]:
+                    row.attempts = max(row.attempts, self.cfg.contact.webhook_attempts)
+                    row.next_attempt_at = None
+                    return self.deliver(row, now)
+                row.status, row.next_attempt_at = "failed", None
+                return row.status
             if row.attempts >= self.cfg.contact.max_attempts:
                 row.status = "failed"
                 row.next_attempt_at = None

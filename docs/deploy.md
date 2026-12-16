@@ -117,9 +117,23 @@ Messages always show up in the admin's **Messages** page. To get them as they ar
   port 587, a username, an app password (not your login password) and a from address.
 
 The admin's **Overview** says which of these are set. A message the webhook can't take after three tries goes by
-email; the worker keeps retrying for a while either way.
+email; the worker keeps retrying for a while either way. If notifications-kit refuses the message outright (a bad
+or disabled token, say), it goes straight to email instead of retrying.
 
-## 8. Fill in the placeholders
+## 8. LinkedIn, GitHub and your other profiles
+
+- **LinkedIn**: request your data export and import it on the admin's **Import** page. The steps are in
+  [linkedin-import.md](linkedin-import.md). Run it again whenever your LinkedIn changes; your own edits are kept.
+- **GitHub**: the admin's **GitHub** page holds your username (`theYockaman` to start) and which repositories to
+  leave off. Public repositories show without anything else. For your pinned repositories and contribution
+  calendar too, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with no
+  permissions at all (it only reads public data), put it in `.env` as `PORTFOLIO_GITHUB__TOKEN`, and run
+  `docker compose up -d`. The site refreshes from GitHub every hour; **Refresh now** does it at once.
+- **Other profiles** (X, Instagram, YouTube, Bluesky, and so on): add them as links on **Profile**. Each shows as
+  its platform's icon and tells search engines the profiles are yours. Videos and posts you want on the page go on
+  **Media**: YouTube and Vimeo links play in place, anything else shows as a link.
+
+## 9. Fill in the placeholders
 
 The starter content marks everything only you know with highlighted `{{fill: ...}}` text. The admin's
 **Overview** lists each one with a link. Upload your résumé PDF and a photo on **Profile**, and screenshots on

@@ -7,8 +7,10 @@ Pages are Jinja2 templates in ``templates/``, styled by ``static/site.css``. The
 from __future__ import annotations
 
 import calendar
+import hashlib
 import re
-from datetime import date
+from datetime import UTC, date, datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
@@ -27,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from portfolio.core.lifecycle import App
 from portfolio.core.web import DATABASE, current_app
-from portfolio.features.site import markdown, uploads
+from portfolio.features.site import github, markdown, social, uploads
 from portfolio.features.site.service import KINDS, SiteContent, SiteService, kind_title
 
 HERE = Path(__file__).parent
@@ -52,16 +54,50 @@ def md_inline(source: str) -> Markup:
     return Markup(markdown.inline(source or ""))  # noqa: S704 - escaped by inline
 
 
-def month(value: str) -> str:
-    """``2024-03`` as ``Mar 2024``; empty as ``Present``."""
+def month(value: str, empty: str = "Present") -> str:
+    """``2024-03`` as ``Mar 2024``, ``2024`` as itself; empty as ``empty``."""
     if not value:
-        return "Present"
+        return empty
+    if "-" not in value:
+        return value
     year, number = value.split("-")
     return f"{calendar.month_abbr[int(number)]} {year}"
 
 
 templates.filters.update(md=md, md_inline=md_inline, month=month, plain=markdown.plain)
-templates.globals.update(kind_title=kind_title, current_year=lambda: date.today().year)
+@lru_cache(maxsize=32)
+def fingerprint(name: str, mtime: float) -> str:
+    """A short hash of a static file's content (``mtime`` only makes an edited file hash again)."""
+    return hashlib.sha256((STATIC / name).read_bytes()).hexdigest()[:10]
+
+
+def static_url(name: str) -> str:
+    """``/static/<name>?v=<hash>``: a new address whenever the file changes, so browsers never keep an old copy."""
+    path = STATIC / name
+    return f"/static/{name}?v={fingerprint(name, path.stat().st_mtime)}" if path.is_file() else f"/static/{name}"
+
+
+def ago(stamp: str) -> str:
+    """An ISO time as "today", "3 days ago", "2 months ago" or "over a year ago"."""
+    try:
+        when = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    days = (datetime.now(UTC) - when).days
+    if days < 1:
+        return "today"
+    if days < 31:
+        return f"{days} day{'s' if days != 1 else ''} ago"
+    if days < 365:
+        months = days // 30
+        return f"{months} month{'s' if months != 1 else ''} ago"
+    return "over a year ago"
+
+
+templates.filters.update(ago=ago)
+templates.globals.update(kind_title=kind_title, current_year=lambda: date.today().year, icon=social.icon,
+                         platform=social.platform, embed=social.embed,
+                         static_url=static_url)
 
 
 def site_url(request: Request, app: App) -> str:
@@ -84,8 +120,10 @@ def render(name: str, request: Request, app: App, content: SiteContent, status_c
 
 
 def content_for(session: Session) -> SiteContent:
-    """What the public pages show."""
-    return SiteService(session).content()
+    """What the public pages show, with the cached GitHub data."""
+    content = SiteService(session).content()
+    content.github = github.public_view(session, content.profile)
+    return content
 
 
 def not_found(request: Request, app: App, content: SiteContent, message: str = "") -> HTMLResponse:

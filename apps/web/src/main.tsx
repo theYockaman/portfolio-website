@@ -2,6 +2,7 @@
  * The portfolio's admin, served at /admin/. Sign in, then edit everything the public site shows. Pages are picked by
  * the address's #hash (#/projects/3), so reloading keeps your place and no router is needed.
  */
+import "@theyockaman/ui/tokens.css";
 import "@theyockaman/ui/style.css";
 import "./styles.css";
 
@@ -13,6 +14,8 @@ import { route } from "./lib";
 import { AccountPage } from "./pages/Account";
 import { CollectionPage } from "./pages/Collections";
 import { FilesPage } from "./pages/Files";
+import { GitHubPage } from "./pages/GitHub";
+import { ImportPage } from "./pages/Import";
 import { MessagesPage } from "./pages/Messages";
 import { OverviewPage } from "./pages/Overview";
 import { ProfilePage } from "./pages/Profile";
@@ -52,9 +55,16 @@ function Page({ parts, unread, refreshUnread }: { parts: string[]; unread: numbe
       return <ProfilePage />;
     case "projects":
     case "experience":
+    case "education":
+    case "certifications":
     case "skills":
+    case "media":
     case "posts":
       return <CollectionPage name={section} id={id} />;
+    case "import":
+      return <ImportPage />;
+    case "github":
+      return <GitHubPage />;
     case "files":
       return <FilesPage />;
     case "messages":
@@ -86,8 +96,10 @@ function Admin({ user, onSignOut }: { user: User; onSignOut: () => void }) {
       sections={[
         { items: [item("Overview", "", "home")] },
         { title: "Content", items: [item("Profile", "profile", "user"), item("Projects", "projects", "briefcase"),
-          item("Experience", "experience", "history"), item("Skills", "skills", "list-checks"),
-          item("Posts", "posts", "file-text"), item("Files", "files", "folder")] },
+          item("Experience", "experience", "history"), item("Education", "education", "graduation-cap"),
+          item("Certifications", "certifications", "award"), item("Skills", "skills", "list-checks"),
+          item("Media", "media", "video"), item("Posts", "posts", "file-text"), item("Files", "files", "folder")] },
+        { title: "Connected", items: [item("LinkedIn import", "import", "upload"), item("GitHub", "github", "github")] },
         { title: "Inbox", items: [item("Messages", "messages", "inbox", unread)] },
         { title: "You", items: [item("Account", "account", "key")] },
       ]}

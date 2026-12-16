@@ -85,6 +85,8 @@ export interface Profile {
   resume: string | null;
   accent: string;
   seo_description: string;
+  github_username: string;
+  github_hidden: string[];
 }
 
 export type Kind = "case_study" | "ai" | "engineering" | "other";
@@ -125,6 +127,35 @@ export interface SkillGroup {
   id?: number;
   name: string;
   skills: string[];
+  sort: number;
+}
+
+export interface Education {
+  id?: number;
+  school: string;
+  degree: string;
+  start: string;
+  end: string;
+  notes: string;
+  sort: number;
+}
+
+export interface Certification {
+  id?: number;
+  name: string;
+  authority: string;
+  url: string;
+  issued: string;
+  expires: string;
+  sort: number;
+}
+
+export interface Media {
+  id?: number;
+  url: string;
+  title: string;
+  note: string;
+  visible: boolean;
   sort: number;
 }
 
@@ -173,12 +204,54 @@ export interface ContactStatus {
   unread: number;
 }
 
-export type CollectionName = "projects" | "experience" | "skills" | "posts";
+export type CollectionName = "projects" | "experience" | "education" | "certifications" | "skills" | "media" | "posts";
 export interface Collections {
   projects: Project;
   experience: Experience;
+  education: Education;
+  certifications: Certification;
   skills: SkillGroup;
+  media: Media;
   posts: Post;
+}
+
+/** What a LinkedIn import does (or would do) to one item. */
+export interface ImportChange {
+  collection: string;
+  title: string;
+  action: "add" | "update" | "unchanged" | "conflict" | "deleted";
+  updated: string[];
+  kept: string[];
+  link: string;
+}
+
+export interface ImportResult {
+  changes: ImportChange[];
+  counts: Partial<Record<ImportChange["action"], number>>;
+  applied: boolean;
+}
+
+export interface GitHubRepo {
+  name: string;
+  description: string;
+  fork: boolean;
+  archived: boolean;
+}
+
+export interface GitHubStatus {
+  username: string;
+  fetched_at: string | null;
+  error: string;
+  repos: GitHubRepo[];
+  pinned: string[];
+  has_calendar: boolean;
+}
+
+export interface Lookup {
+  title: string;
+  author: string;
+  provider: string;
+  embed: string | null;
 }
 
 export const api = {
@@ -208,6 +281,13 @@ export const api = {
     request<Upload>(`/api/site/uploads?filename=${encodeURIComponent(file.name)}`, { method: "POST", raw: file }),
   removeUpload: (id: number) => request<null>(`/api/site/uploads/${id}`, { method: "DELETE" }),
   placeholders: () => request<Placeholder[]>("/api/site/placeholders"),
+
+  linkedin: (file: File, apply: boolean, overwriteEdited = false) =>
+    request<ImportResult>(`/api/site/linkedin?apply=${apply}&overwrite_edited=${overwriteEdited}`,
+      { method: "POST", raw: file }),
+  github: () => request<GitHubStatus>("/api/site/github"),
+  githubRefresh: () => request<GitHubStatus>("/api/site/github/refresh", { method: "POST" }),
+  lookup: (url: string) => request<Lookup>("/api/site/media/lookup", { method: "POST", body: { url } }),
 
   contactStatus: () => request<ContactStatus>("/api/contact/status"),
   messages: () => request<Message[]>("/api/contact/messages"),

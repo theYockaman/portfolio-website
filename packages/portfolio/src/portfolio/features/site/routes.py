@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from portfolio.core.actor import Actor
 from portfolio.core.lifecycle import App
 from portfolio.core.web import DATABASE, current_app
-from portfolio.features.site import seed, uploads
+from portfolio.features.site import github, linkedin, seed, social, uploads
 from portfolio.features.site.public import router as public
 from portfolio.features.site.service import (
     COLLECTIONS,
@@ -152,6 +152,56 @@ def delete_upload(upload_id: int, app: App = Depends(current_app), site: SiteSer
     if found is None:
         raise HTTPException(status_code=404, detail="Not found")
     uploads.remove(app.cfg.paths.uploads, found.name)
+
+
+@router.post("/linkedin")
+async def linkedin_import(request: Request, apply: bool = False, overwrite_edited: bool = False,
+                          app: App = Depends(current_app), session: Session = DATABASE,
+                          actor: Actor = CURRENT_ACTOR) -> linkedin.Result:
+    """Read a LinkedIn data export (the zip as the raw body): a preview, or with ``apply=true`` the import.
+
+    Fields you edited since the last import are kept and listed as conflicts unless ``overwrite_edited=true``.
+    """
+    limit = app.cfg.site.upload_max_mb * 1024 * 1024
+    data = await request.body()
+    if len(data) > limit:
+        raise HTTPException(status_code=413, detail=f"the file is over {app.cfg.site.upload_max_mb} MB")
+    try:
+        return linkedin.LinkedInImport(session, actor).run(data, apply=apply, overwrite_edited=overwrite_edited)
+    except linkedin.ImportProblem as exc:
+        session.rollback()
+        raise unprocessable(exc) from exc
+
+
+@router.get("/github")
+def github_status(session: Session = DATABASE) -> dict[str, Any]:
+    """The cached GitHub data's state, and every public repository (to choose which to hide)."""
+    return github.status(session)
+
+
+@router.post("/github/refresh")
+def github_refresh(app: App = Depends(current_app), session: Session = DATABASE) -> dict[str, Any]:
+    """Fetch the profile's public GitHub data now."""
+    return github.refresh(session, app.cfg)
+
+
+class LookupIn(BaseModel):
+    """A link to look up."""
+
+    url: str
+
+
+@router.post("/media/lookup")
+def media_lookup(body: LookupIn) -> dict[str, Any]:
+    """A video's or post's title from its platform's keyless oEmbed, and whether it embeds as a player."""
+    found = social.embed(body.url)
+    try:
+        details = social.lookup(body.url)
+    except ValueError as exc:
+        raise unprocessable(exc) from exc
+    except ConnectionError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return {**details, "embed": found.provider if found else None}
 
 
 @router.get("/placeholders")

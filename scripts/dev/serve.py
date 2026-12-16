@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("args", nargs=argparse.REMAINDER, help="passed to the service unchanged")
     args = parser.parse_args(argv)
     extra = args.args[1:] if args.args[:1] == ["--"] else args.args
-    command, cwd = commands(os.environ.get("PORTFOLIO_API_PORT", "8099"))[args.service]
+    command, cwd = commands(os.environ.get("PORTFOLIO_API_PORT", "8190"))[args.service]
     if not cwd.is_dir():
         print(f"{args.service}: {cwd.relative_to(ROOT).as_posix()} does not exist", file=sys.stderr)
         return 1

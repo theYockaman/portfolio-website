@@ -129,3 +129,42 @@ def test_the_test_plugin_fakes_every_channel() -> None:
     """The test plugin fakes every channel."""
     assert set(delivery.SENDERS) == set(delivery.CHANNELS)
     assert all(sender.__name__ == "send" for sender in delivery.SENDERS.values())
+
+
+def test_a_rejected_webhook_goes_straight_to_email(tmp_path: Path, session: Session, outbox: Outbox,
+                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    """A 401 or 422 from notifications-kit isn't retried: email takes over at once, or the message fails."""
+    def rejected(cfg: AppConfig, out: delivery.Outgoing) -> None:
+        """notifications-kit refusing the message."""
+        raise webhook.Rejected(422, "webhook answered 422: bad field")
+
+    monkeypatch.setitem(delivery.SENDERS, "webhook", rejected)
+    cfg = configure(tmp_path, webhook_url="http://127.0.0.1:8180/api/events", email_to="me@example.com")
+    contact = ContactService(session, cfg)
+    contact.submit(FORM, "1.2.3.4", now=NOW)
+    assert contact.deliver_due(now=NOW) == {"sent": 1}
+    assert outbox.sent[-1].channel == "email"
+    (tmp_path / "w").mkdir()
+    only_webhook = configure(tmp_path / "w", webhook_url="http://127.0.0.1:8180/api/events")
+    other = ContactService(session, only_webhook)
+    other.submit(FORM, "5.6.7.8", now=NOW)
+    assert other.deliver_due(now=NOW) == {"failed": 1}
+
+
+def test_webhook_status_codes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """4xx answers are Rejected; 429 and 5xx stay retryable."""
+    import io
+    import urllib.error
+
+    def answer(code: int):  # noqa: ANN202 - a fake urlopen
+        """A urlopen that always answers ``code``."""
+        def fake(request: object, timeout: float = 0) -> None:
+            """Raise the HTTP error."""
+            raise urllib.error.HTTPError("http://x", code, "no", {}, io.BytesIO(b"{}"))  # type: ignore[arg-type]
+        return fake
+
+    for code, kind in ((401, webhook.Rejected), (422, webhook.Rejected), (429, ConnectionError), (503, ConnectionError)):
+        monkeypatch.setattr(webhook.urllib.request, "urlopen", answer(code))
+        with pytest.raises(ConnectionError) as caught:
+            webhook.post("http://127.0.0.1:8180/api/events", {})
+        assert isinstance(caught.value, webhook.Rejected) == (kind is webhook.Rejected)

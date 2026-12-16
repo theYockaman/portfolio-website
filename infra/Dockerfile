@@ -3,7 +3,7 @@
 #   docker build -f infra/Dockerfile -t portfolio-api .                    # the API: public site + admin UI
 #   docker build -f infra/Dockerfile --target web-dev -t portfolio-web .   # the Vite dev server
 #
-# Stages: web-deps -> web-dev (Vite on :5180) -> web-build (apps/web/dist) -> api (FastAPI on :8099).
+# Stages: web-deps -> web-dev (Vite on :5220) -> web-build (apps/web/dist) -> api (FastAPI on :8099).
 # The last stage is the default target.
 
 # ---- Web UI -------------------------------------------------------------------------------------
@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 # Hot-reload dev server. Compose bind-mounts apps/web over /web; PORTFOLIO_API_URL points the proxy at the API.
 FROM web-deps AS web-dev
 COPY apps/web ./
-EXPOSE 5180
+EXPOSE 5220
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
 FROM web-dev AS web-build

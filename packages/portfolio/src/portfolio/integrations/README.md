@@ -6,6 +6,7 @@ the caller.
 
 ## Folder contents
 
+- [github/](github/README.md) - Read public data from GitHub's REST and GraphQL APIs (`urllib`).
 - [email/](email/README.md) - Send an email over SMTP (`smtplib`), plain text with an HTML part.
 - [ntfy/](ntfy/README.md) - Publish a push message to an ntfy server (`urllib`).
 - [webhook/](webhook/README.md) - POST a JSON body to a URL with an optional bearer token (`urllib`).

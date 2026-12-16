@@ -1,8 +1,8 @@
 # Copy to portfolio.toml in this folder for private machine overrides (scripts/dev/bootstrap.py does it).
 # That file is gitignored: keep credentials here or in the process environment, never in base/dev/prod.
 env = "dev"
-# api_port = 8099
-# cors_origins = ["http://localhost:5180"]
+# api_port = 8190
+# cors_origins = ["http://localhost:5220"]
 # api_host = "0.0.0.0"         # reachable from other devices; needs an admin (portfolio users create-admin)
 # [auth]
 # session_days = 30            # how long a sign-in lasts
@@ -32,6 +32,9 @@ env = "dev"
 # per_ip_window_minutes = 10
 # hourly_limit = 30              # messages from everyone per hour
 # trust_forwarded_for = false    # true only behind a proxy you run (Caddy in production)
+# [github]
+# token = "github_pat_replace-with-a-token-with-no-permissions"   # optional: pinned repositories + contribution calendar
+# timeout_seconds = 10
 # [backups]
 # keep_daily = 7
 # keep_weekly = 4

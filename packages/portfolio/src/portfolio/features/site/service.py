@@ -18,7 +18,11 @@ from portfolio.core.actor import Actor
 from portfolio.core.db import Base, utc_now
 from portfolio.features.audit.service import record
 from portfolio.features.site.models import (
+    CertificationRow,
+    EducationRow,
     ExperienceRow,
+    ImportRow,
+    MediaRow,
     PostRow,
     ProfileRow,
     ProjectRow,
@@ -28,7 +32,8 @@ from portfolio.features.site.models import (
 
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
-MONTH = re.compile(r"^(\d{4}-(0[1-9]|1[0-2]))?$")
+DATE = re.compile(r"^(\d{4}(-(0[1-9]|1[0-2]))?)?$")      # "", "2016" or "2016-08"
+GITHUB_USER = re.compile(r"^([A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38})?$")
 FILL = re.compile(r"\{\{\s*fill:\s*(.*?)\s*\}\}", re.S)
 SAFE_URL = re.compile(r"^(https?://|mailto:|/)", re.I)
 KINDS = ("case_study", "ai", "engineering", "other")
@@ -40,6 +45,14 @@ def safe_url(value: str) -> str:
     value = value.strip()
     if value and not SAFE_URL.match(value):
         raise ValueError(f"{value!r} must start with https://, http://, mailto: or /")
+    return value
+
+
+def check_date(value: str) -> str:
+    """``YYYY``, ``YYYY-MM`` or empty; ValueError otherwise."""
+    value = value.strip()
+    if not DATE.match(value):
+        raise ValueError("dates are YYYY-MM or YYYY, like 2024-03 (leave the end empty for 'present')")
     return value
 
 
@@ -83,6 +96,23 @@ class ProfileIn(BaseModel):
     resume: str | None = None
     accent: str = "#2563eb"
     seo_description: str = ""
+    github_username: str = ""
+    github_hidden: list[str] = []
+
+    @field_validator("github_username")
+    @classmethod
+    def check_github(cls, value: str) -> str:
+        """A GitHub username (letters, digits, single hyphens), or empty."""
+        value = value.strip().removeprefix("@")
+        if not GITHUB_USER.match(value):
+            raise ValueError("that isn't a GitHub username")
+        return value
+
+    @field_validator("github_hidden")
+    @classmethod
+    def check_hidden(cls, value: list[str]) -> list[str]:
+        """No blank entries, no repeats."""
+        return list(dict.fromkeys(clean_list(value)))
 
     @field_validator("accent")
     @classmethod
@@ -175,11 +205,9 @@ class ExperienceIn(BaseModel):
 
     @field_validator("start", "end")
     @classmethod
-    def check_month(cls, value: str) -> str:
-        """``YYYY-MM`` or empty."""
-        if not MONTH.match(value.strip()):
-            raise ValueError("dates are YYYY-MM, like 2024-03 (leave the end empty for 'present')")
-        return value.strip()
+    def check_dates(cls, value: str) -> str:
+        """``YYYY-MM``, ``YYYY`` or empty."""
+        return check_date(value)
 
     @field_validator("wins", "tech")
     @classmethod
@@ -190,6 +218,99 @@ class ExperienceIn(BaseModel):
 
 class Experience(ExperienceIn):
     """A stored job."""
+
+    id: int
+
+
+class EducationIn(BaseModel):
+    """A school as the admin edits it."""
+
+    school: str
+    degree: str = ""
+    start: str = ""
+    end: str = ""
+    notes: str = ""
+    sort: int = 0
+
+    @field_validator("school")
+    @classmethod
+    def check_school(cls, value: str) -> str:
+        """Not empty."""
+        if not value.strip():
+            raise ValueError("school must not be empty")
+        return value.strip()
+
+    @field_validator("start", "end")
+    @classmethod
+    def check_dates(cls, value: str) -> str:
+        """``YYYY-MM``, ``YYYY`` or empty."""
+        return check_date(value)
+
+
+class Education(EducationIn):
+    """A stored school."""
+
+    id: int
+
+
+class CertificationIn(BaseModel):
+    """A certification as the admin edits it."""
+
+    name: str
+    authority: str = ""
+    url: str = ""
+    issued: str = ""
+    expires: str = ""
+    sort: int = 0
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, value: str) -> str:
+        """Not empty."""
+        if not value.strip():
+            raise ValueError("name must not be empty")
+        return value.strip()
+
+    @field_validator("url")
+    @classmethod
+    def check_url(cls, value: str) -> str:
+        """Only safe link schemes."""
+        return safe_url(value)
+
+    @field_validator("issued", "expires")
+    @classmethod
+    def check_dates(cls, value: str) -> str:
+        """``YYYY-MM``, ``YYYY`` or empty."""
+        return check_date(value)
+
+
+class Certification(CertificationIn):
+    """A stored certification."""
+
+    id: int
+
+
+class MediaIn(BaseModel):
+    """A video or post to show, as the admin edits it."""
+
+    url: str
+    title: str = ""
+    note: str = ""
+    visible: bool = True
+    sort: int = 0
+
+    @field_validator("url")
+    @classmethod
+    def check_url(cls, value: str) -> str:
+        """An http(s) link."""
+        value = value.strip()
+        if not value.lower().startswith(("https://", "http://")):
+            raise ValueError("the link must start with https://")
+        return value
+
+
+class Media(MediaIn):
+    """A stored media item."""
 
     id: int
 
@@ -282,12 +403,18 @@ PROJECTS = Collection(ProjectRow, ProjectIn, Project, "project", "title",
                       (ProjectRow.sort, ProjectRow.id))
 EXPERIENCE = Collection(ExperienceRow, ExperienceIn, Experience, "experience", "company",
                         (ExperienceRow.sort, ExperienceRow.id))
+EDUCATION = Collection(EducationRow, EducationIn, Education, "education", "school",
+                       (EducationRow.sort, EducationRow.id))
+CERTIFICATIONS = Collection(CertificationRow, CertificationIn, Certification, "certification", "name",
+                            (CertificationRow.sort, CertificationRow.id))
+MEDIA = Collection(MediaRow, MediaIn, Media, "media", "title", (MediaRow.sort, MediaRow.id))
 SKILLS = Collection(SkillGroupRow, SkillGroupIn, SkillGroup, "skill_group", "name",
                     (SkillGroupRow.sort, SkillGroupRow.id))
 POSTS = Collection(PostRow, PostIn, Post, "post", "title",
                    (PostRow.published_at.desc(), PostRow.id.desc()))
 COLLECTIONS: dict[str, Collection[Any, Any]] = {
-    "projects": PROJECTS, "experience": EXPERIENCE, "skills": SKILLS, "posts": POSTS}
+    "projects": PROJECTS, "experience": EXPERIENCE, "education": EDUCATION, "certifications": CERTIFICATIONS,
+    "skills": SKILLS, "media": MEDIA, "posts": POSTS}
 
 
 class SiteContent(BaseModel):
@@ -296,8 +423,12 @@ class SiteContent(BaseModel):
     profile: Profile
     projects: list[Project]
     experience: list[Experience]
+    education: list[Education] = []
+    certifications: list[Certification] = []
     skills: list[SkillGroup]
+    media: list[Media] = []
     posts: list[Post]
+    github: dict[str, Any] = {}     # see github.public_view: empty when there's nothing to show
 
     def kind(self, kind: str, *, featured: bool = True) -> list[Project]:
         """Visible projects of one kind, featured or not."""
@@ -445,8 +576,10 @@ class SiteService:
         """Everything the public pages show: visible projects and published posts only."""
         projects = [p for p in self.items("projects") if include_hidden or p.visible]
         posts = [p for p in self.items("posts") if include_hidden or p.published]
+        media = [m for m in self.items("media") if include_hidden or m.visible]
         return SiteContent(profile=self.profile(), projects=projects, experience=self.items("experience"),
-                           skills=self.items("skills"), posts=posts)
+                           education=self.items("education"), certifications=self.items("certifications"),
+                           skills=self.items("skills"), media=media, posts=posts)
 
     def has_posts(self) -> bool:
         """Whether any post is published (the blog stays hidden until then)."""
@@ -470,6 +603,15 @@ class SiteService:
         if not any("linkedin" in link.url.lower() for link in profile.links):
             found.append(Placeholder(where="Profile", what="your LinkedIn link (optional)", link="#/profile"))
         found += fills("Profile", "#/profile", profile.model_dump(mode="json"))
+        if not self.session.scalar(select(func.count()).select_from(ImportRow).where(ImportRow.source == "linkedin")):
+            found.append(Placeholder(where="LinkedIn", what="download your LinkedIn data export and import it",
+                                     link="#/import"))
+        if not self.count("education"):
+            found.append(Placeholder(where="Education", what="your education (the LinkedIn import fills it)",
+                                     link="#/education"))
+        if not profile.github_username:
+            found.append(Placeholder(where="GitHub", what="your GitHub username, for live repositories",
+                                     link="#/github"))
         for project in self.items("projects"):
             where, link = f"Project: {project.title}", f"#/projects/{project.id}"
             found += fills(where, link, project.model_dump(mode="json"))

@@ -88,17 +88,22 @@ export function UploadPicker(props: {
   );
 }
 
-/** Label + URL rows (GitHub, LinkedIn, ...). */
+/** Label + URL rows: your profiles elsewhere. Each shows on the site as its platform's icon. */
 export function LinksField({ value, onChange }: { value: Link[]; onChange: (value: Link[]) => void }) {
   const set = (index: number, change: Partial<Link>) =>
     onChange(value.map((link, i) => (i === index ? { ...link, ...change } : link)));
   return (
     <VStack gap={2}>
-      <strong>Links</strong>
+      <strong>Your profiles</strong>
+      <p className="muted small">
+        Each shows as its platform's icon and tells search engines it's you: LinkedIn, GitHub, X, Instagram, YouTube,
+        Bluesky, Mastodon, Threads, TikTok, Medium, DEV, Substack, Stack Overflow, Kaggle, Hugging Face and more. Any
+        other address shows as a link icon. The label is what screen readers say; leave it empty for the platform's name.
+      </p>
       {value.map((link, index) => (
         <HStack key={index} gap={2} align="end" wrap>
           <div style={{ flex: "0 1 10rem" }}>
-            <Input label="Label" value={link.label} onChange={(e) => set(index, { label: e.target.value })} />
+            <Input label="Label" placeholder="LinkedIn" value={link.label} onChange={(e) => set(index, { label: e.target.value })} />
           </div>
           <div style={{ flex: "1 1 16rem" }}>
             <Input label="Address" type="url" value={link.url} placeholder="https://"
@@ -110,7 +115,7 @@ export function LinksField({ value, onChange }: { value: Link[]; onChange: (valu
       ))}
       <div>
         <Button variant="secondary" size="sm" leftIcon="plus" onClick={() => onChange([...value, { label: "", url: "" }])}>
-          Add link
+          Add profile
         </Button>
       </div>
     </VStack>

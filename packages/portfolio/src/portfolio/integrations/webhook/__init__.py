@@ -1,4 +1,8 @@
-"""Post one JSON body to a webhook with the standard library; raises on anything but a 2xx answer."""
+"""Post one JSON body to a webhook with the standard library; raises on anything but a 2xx answer.
+
+``Rejected`` (a 4xx such as 401 or 422) means the body or token is wrong and retrying won't help; any other
+``ConnectionError`` (5xx, 408, 429, timeouts, refused connections) is worth retrying.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +10,15 @@ import json
 import urllib.error
 import urllib.request
 from typing import Any
+
+
+class Rejected(ConnectionError):
+    """The webhook refused the body for good (a 4xx other than 408 or 429): sending it again won't help."""
+
+    def __init__(self, status: int, message: str):
+        """Keep the HTTP status."""
+        super().__init__(message)
+        self.status = status
 
 
 def request(url: str, body: dict[str, Any], token: str | None = None) -> urllib.request.Request:
@@ -25,7 +38,10 @@ def post(url: str, body: dict[str, Any], token: str | None = None, timeout: floa
             raw = answer.read()
     except urllib.error.HTTPError as exc:
         detail = exc.read()[:300].decode("utf-8", "replace")
-        raise ConnectionError(f"webhook answered {exc.code}: {detail}") from exc
+        message = f"webhook answered {exc.code}: {detail}"
+        if 400 <= exc.code < 500 and exc.code not in (408, 429):
+            raise Rejected(exc.code, message) from exc
+        raise ConnectionError(message) from exc
     try:
         found = json.loads(raw) if raw else {}
     except ValueError:

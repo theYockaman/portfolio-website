@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import tarfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -90,7 +91,10 @@ def test_placeholders_list_what_is_left(site: SiteService) -> None:
     found = {(p.where, p.what) for p in site.placeholders()}
     assert found == {("Profile", "a photo"), ("Profile", "your résumé PDF"),
                      ("Project: P", "result: real numbers"), ("Project: P", "a screenshot (the board)"),
-                     ("Experience: C", "wins: hours")}
+                     ("Experience: C", "wins: hours"),
+                     ("LinkedIn", "download your LinkedIn data export and import it"),
+                     ("Education", "your education (the LinkedIn import fills it)"),
+                     ("GitHub", "your GitHub username, for live repositories")}
 
 
 def test_markdown_escapes_and_formats() -> None:
@@ -145,8 +149,10 @@ def test_the_repository_seed_loads(cfg: AppConfig, session: Session) -> None:
 
 
 def test_seed_text_has_no_finance_or_hobby_projects() -> None:
-    """Seed text has no finance or hobby projects."""
-    text = (REPO / "content" / "site" / "seed.json").read_text(encoding="utf-8").lower()
+    """Seed text has no finance or hobby projects (the GitHub hidden list names them only to keep them off)."""
+    data = json.loads((REPO / "content" / "site" / "seed.json").read_text(encoding="utf-8"))
+    data["profile"].pop("github_hidden", None)
+    text = json.dumps(data, ensure_ascii=False).lower()
     for word in ("crypto", "trading", "stock", "fantasy", "pokemon", "magic: the gathering"):
         assert word not in text
 

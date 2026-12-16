@@ -150,7 +150,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $port = Get-Setting 'PORTFOLIO_API_PORT'
-if (-not $port) { $port = '8099' }
+if (-not $port) { $port = '8190' }
 Write-Host ''
 Write-Host "Done. Open http://127.0.0.1:$port and sign in as the admin; add everyone else on the Users page."
 Write-Host 'It answers on this computer only. To use it from your other devices, see infra/README.md,'

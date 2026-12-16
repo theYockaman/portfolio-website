@@ -16,15 +16,8 @@ from sqlalchemy.orm import Session
 
 from portfolio.core.actor import Actor
 from portfolio.features.site import uploads
-from portfolio.features.site.models import ExperienceRow, PostRow, ProjectRow, SkillGroupRow
-from portfolio.features.site.service import (
-    ExperienceIn,
-    PostIn,
-    ProfileIn,
-    ProjectIn,
-    SiteService,
-    SkillGroupIn,
-)
+from portfolio.features.site.models import ImportRow
+from portfolio.features.site.service import COLLECTIONS, ProfileIn, SiteService
 
 ACTOR = Actor.system("cli")
 
@@ -48,8 +41,9 @@ def load(session: Session, folder: Path, uploads_folder: Path, *, replace: bool 
     data: dict[str, Any] = json.loads((folder / "seed.json").read_text(encoding="utf-8"))
     site = SiteService(session, ACTOR)
     if replace:
-        for row in (ProjectRow, ExperienceRow, SkillGroupRow, PostRow):
-            session.execute(delete(row))
+        for kind in COLLECTIONS.values():
+            session.execute(delete(kind.row))
+        session.execute(delete(ImportRow))
         session.commit()
     stored: dict[str, str] = {}
 
@@ -70,21 +64,17 @@ def load(session: Session, folder: Path, uploads_folder: Path, *, replace: bool 
     for key in ("photo", "resume"):
         profile[key] = upload(profile.get(key) or "") or None
     site.save_profile(ProfileIn.model_validate(profile))
-    counts = {"projects": 0, "experience": 0, "skills": 0, "posts": 0}
-    for position, item in enumerate(data.get("projects", [])):
-        item = {**item, "sort": item.get("sort", position)}
-        item["images"] = [{**image, "src": upload(image.get("src", ""))} for image in item.get("images", [])]
-        site.create("projects", ProjectIn.model_validate(item))
-        counts["projects"] += 1
-    for position, item in enumerate(data.get("experience", [])):
-        site.create("experience", ExperienceIn.model_validate({**item, "sort": item.get("sort", position)}))
-        counts["experience"] += 1
-    for position, item in enumerate(data.get("skills", [])):
-        site.create("skills", SkillGroupIn.model_validate({**item, "sort": item.get("sort", position)}))
-        counts["skills"] += 1
-    for item in data.get("posts", []):
-        site.create("posts", PostIn.model_validate(item))
-        counts["posts"] += 1
+    counts: dict[str, int] = {}
+    for name, kind in COLLECTIONS.items():
+        counts[name] = 0
+        for position, item in enumerate(data.get(name, [])):
+            item = dict(item)
+            if "sort" in kind.model_in.model_fields:
+                item.setdefault("sort", position)
+            if "images" in item:
+                item["images"] = [{**image, "src": upload(image.get("src", ""))} for image in item["images"]]
+            site.create(name, kind.model_in.model_validate(item))
+            counts[name] += 1
     return counts
 
 
@@ -92,10 +82,7 @@ def export(session: Session) -> dict[str, Any]:
     """The current content in the seed's shape (images keep their stored upload names)."""
     site = SiteService(session, ACTOR)
     drop = {"id", "updated_at", "published_at"}
-    return {
-        "profile": site.profile().model_dump(mode="json", exclude=drop),
-        "projects": [p.model_dump(mode="json", exclude=drop) for p in site.items("projects")],
-        "experience": [e.model_dump(mode="json", exclude=drop) for e in site.items("experience")],
-        "skills": [s.model_dump(mode="json", exclude=drop) for s in site.items("skills")],
-        "posts": [p.model_dump(mode="json", exclude=drop) for p in site.items("posts")],
-    }
+    found: dict[str, Any] = {"profile": site.profile().model_dump(mode="json", exclude=drop)}
+    for name in COLLECTIONS:
+        found[name] = [item.model_dump(mode="json", exclude=drop) for item in site.items(name)]
+    return found

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bytes, commaList, hasFill, lines, move, route, slugify } from "../src/lib";
+import { DATE_PATTERN, bytes, commaList, hasFill, lines, move, plural, route, slugify } from "../src/lib";
 
 describe("lib", () => {
   it("splits lines and comma lists, dropping blanks", () => {
@@ -34,5 +34,18 @@ describe("lib", () => {
   it("splits hash routes", () => {
     expect(route("#/projects/3")).toEqual(["projects", "3"]);
     expect(route("")).toEqual([]);
+  });
+
+  it("checks dates the way the API does", () => {
+    const date = new RegExp(`^(?:${DATE_PATTERN})$`);
+    expect(date.test("2020")).toBe(true);
+    expect(date.test("2020-09")).toBe(true);
+    expect(date.test("2020-13")).toBe(false);
+    expect(date.test("Sep 2020")).toBe(false);
+  });
+
+  it("counts nouns", () => {
+    expect(plural(1, "change")).toBe("1 change");
+    expect(plural(3, "change")).toBe("3 changes");
   });
 });

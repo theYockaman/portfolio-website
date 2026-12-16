@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from portfolio.core.logging import get_logger
+from portfolio.features.site import github
 
 if TYPE_CHECKING:
     from portfolio.core.lifecycle import App
@@ -44,3 +45,16 @@ def register(app: App) -> None:
         target = await asyncio.to_thread(archive_uploads, paths.uploads, paths.backups, keep)
         log.info("site.uploads_archived", file=target.name)
         return target.name
+
+    @app.jobs.handler("site.github_refresh")
+    async def github_refresh(_payload: dict[str, Any]) -> str:
+        """Fetch the profile's public GitHub data into the cache (scheduled hourly)."""
+
+        def run() -> dict[str, Any]:
+            """One refresh on a session of its own."""
+            with app.session() as session:
+                return github.refresh(session, app.cfg)
+
+        found = await asyncio.to_thread(run)
+        log.info("site.github_refreshed", username=found["username"], error=found["error"] or None)
+        return found["error"] or f"{len(found['repos'])} repositories"

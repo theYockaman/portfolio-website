@@ -9,11 +9,14 @@ Run::
 
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.responses import Response
 from portfolio.core.config import AppConfig, get_config
 from portfolio.core.db import ping
 from portfolio.core.lifecycle import shutdown, startup
@@ -100,7 +103,20 @@ def mount_web(app: FastAPI, dist: Path) -> bool:
         """The admin lives at /admin/."""
         return RedirectResponse("/admin/", status_code=308)
 
-    app.mount("/admin", StaticFiles(directory=dist, html=True), name="admin")
+    class AdminFiles(StaticFiles):
+        """The build, with cache rules: hashed ``assets/`` files forever, everything else checked on each visit.
+
+        So after a deploy the next page load picks up the new build instead of an old ``index.html``.
+        """
+
+        def file_response(self, full_path: str | os.PathLike[str], *args: Any, **kwargs: Any) -> Response:
+            """Add Cache-Control to every file."""
+            response = super().file_response(full_path, *args, **kwargs)
+            hashed = Path(full_path).parent.name == "assets"
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if hashed else "no-cache"
+            return response
+
+    app.mount("/admin", AdminFiles(directory=dist, html=True), name="admin")
     return True
 
 

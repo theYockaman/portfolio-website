@@ -16,3 +16,17 @@ Changes to Portfolio, newest first.
 - Production: `infra/prod` (Caddy with automatic HTTPS, the api and the worker), `scripts/deploy/deploy.sh`
   (build, send over SSH, run, back up) and `docs/deploy.md`.
 - Removed the template's desktop, iOS and Android apps.
+- LinkedIn: import your LinkedIn data export (profile, positions, education, skills, certifications) from the
+  admin's Import page, with a preview. Re-imports update what you haven't touched, keep what you edited (or
+  replace it, if you tick the box) and don't bring back what you deleted. `docs/linkedin-import.md`.
+- GitHub: the home page shows the profile's public repositories (pinned or recently updated, with stars,
+  languages and dates) and, with `PORTFOLIO_GITHUB__TOKEN`, pinned repositories and a contribution heatmap.
+  Cached and refreshed hourly by the worker; forks, archived and hidden repositories are left out, private ones
+  never come from GitHub.
+- Education, certifications and media (YouTube and Vimeo play in place, in their privacy modes; other links show
+  as links, with a keyless oEmbed lookup for titles).
+- Profiles elsewhere show as platform icons with `rel="me"` and in the JSON-LD `sameAs`.
+- Contact: a webhook that refuses a message (a 4xx other than 408/429) sends it by email at once instead of
+  retrying.
+- Static files' links carry a content hash, so a deploy never leaves visitors on old CSS.
+- Ports: the API on 8190 and the admin's dev server on 5220.

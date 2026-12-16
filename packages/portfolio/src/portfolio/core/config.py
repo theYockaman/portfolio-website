@@ -103,6 +103,20 @@ class SiteSettings(BaseModel):
     upload_max_mb: int = Field(default=15, ge=1)
 
 
+class GitHubSettings(BaseModel):
+    """``[github]``: reading public GitHub data for the profile's username (set in the admin).
+
+    Without a token the site shows public repositories (GitHub allows 60 requests an hour per address). A token
+    adds pinned repositories and the contribution calendar (GitHub's GraphQL API needs one) and a higher limit.
+    A fine-grained token with no permissions at all is enough: only public data is read.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: str | None = Field(default=None, repr=False)   # a secret: PORTFOLIO_GITHUB__TOKEN, never a config file
+    timeout_seconds: float = Field(default=10, gt=0)
+
+
 class ContactSettings(BaseModel):
     """``[contact]``: where contact-form messages go, and the spam limits.
 
@@ -147,6 +161,7 @@ class AppConfig(BaseModel):
     notifications: NotificationSettings = NotificationSettings()
     site: SiteSettings = SiteSettings()
     contact: ContactSettings = ContactSettings()
+    github: GitHubSettings = GitHubSettings()
 
     @field_validator("database_url")
     @classmethod
@@ -177,6 +192,8 @@ class AppConfig(BaseModel):
                 channels[section][key] = "***"
         if data["contact"]["webhook_token"]:
             data["contact"]["webhook_token"] = "***"
+        if data["github"]["token"]:
+            data["github"]["token"] = "***"
         return data
 
 

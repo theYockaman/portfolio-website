@@ -204,3 +204,45 @@ def test_forwarded_for_is_only_trusted_when_configured(tmp_path: Path) -> None:
         assert client.post("/api/contact", json=form, headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 202
         assert client.post("/api/contact", json=form, headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 202
         assert client.post("/api/contact", json=form, headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 429
+
+
+def test_the_admin_build_is_never_stale(tmp_path: Path) -> None:
+    """The admin's page is revalidated on every visit; its hashed assets are cached for good."""
+    from fastapi import FastAPI
+    from portfolio_api.main import mount_web
+
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html>", encoding="utf-8")
+    (dist / "assets" / "index-abc123.js").write_text("1", encoding="utf-8")
+    app = FastAPI()
+    assert mount_web(app, dist)
+    with TestClient(app) as client:
+        assert client.get("/admin/").headers["cache-control"] == "no-cache"
+        assert "immutable" in client.get("/admin/assets/index-abc123.js").headers["cache-control"]
+
+
+def test_site_assets_carry_a_content_hash(visitor: TestClient) -> None:
+    """Pages link the stylesheet with ?v=<hash>, so a deploy never leaves visitors on old CSS."""
+    html = visitor.get("/").text
+    assert '/static/site.css?v=' in html and '/static/site.js?v=' in html
+
+
+def test_linkedin_github_and_lookup_endpoints_are_admin_only(visitor: TestClient) -> None:
+    """A visitor can't import, refresh GitHub or look up media."""
+    for method, path in (("post", "/api/site/linkedin"), ("get", "/api/site/github"),
+                         ("post", "/api/site/github/refresh"), ("post", "/api/site/media/lookup")):
+        assert getattr(visitor, method)(path, headers=BROWSER).status_code == 401, path
+
+
+def test_a_bad_linkedin_upload_is_a_clear_422(admin: TestClient) -> None:
+    """A file that isn't an export is refused with the reason."""
+    answer = admin.post("/api/site/linkedin", headers=BROWSER, content=b"not a zip")
+    assert answer.status_code == 422 and "zip" in answer.json()["detail"]
+
+
+def test_github_status_before_any_fetch(admin: TestClient) -> None:
+    """Before a refresh there is nothing cached, and the home page has no GitHub section."""
+    status = admin.get("/api/site/github").json()
+    assert status["fetched_at"] is None and status["repos"] == []
+    assert 'id="github"' not in admin.get("/").text

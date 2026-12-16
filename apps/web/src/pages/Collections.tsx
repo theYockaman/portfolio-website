@@ -1,6 +1,6 @@
 /**
- * Projects, experience, skills and posts: a list you can reorder, and an editor per item (#/projects/3, or
- * #/projects/new). Saving writes the whole item.
+ * Projects, experience, education, certifications, skills, media and posts: a list you can reorder, and an editor
+ * per item (#/projects/3, or #/projects/new). Saving writes the whole item.
  */
 import {
   Badge, Button, Card, EmptyState, HStack, IconButton, Input, PageHeader, Select, Spinner, Switch, Textarea, VStack,
@@ -8,10 +8,14 @@ import {
 } from "@theyockaman/ui";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
-  api, type CollectionName, type Collections, type Experience, type Post, type Project, type SkillGroup,
+  api, type Certification, type CollectionName, type Collections, type Education, type Experience, type Media,
+  type Post, type Project, type SkillGroup,
 } from "../api";
 import { ImagesField, ListField, useUploads } from "../components/fields";
-import { KIND_LABELS, blankExperience, blankPost, blankProject, blankSkills, hasFill, move, slugify } from "../lib";
+import {
+  DATE_PATTERN, KIND_LABELS, blankCertification, blankEducation, blankExperience, blankMedia, blankPost, blankProject,
+  blankSkills, hasFill, move, slugify,
+} from "../lib";
 
 type Any = Collections[CollectionName];
 
@@ -20,8 +24,14 @@ const META: Record<CollectionName, { title: string; one: string; description: st
     description: "Featured ones show as cards under their group; the rest go in All projects." },
   experience: { title: "Experience", one: "job", reorder: true, blank: blankExperience,
     description: "The timeline, top to bottom. Lead each win with a number." },
+  education: { title: "Education", one: "school", reorder: true, blank: blankEducation,
+    description: "Schools and degrees, top to bottom. The LinkedIn import fills these." },
+  certifications: { title: "Certifications", one: "certification", reorder: true, blank: blankCertification,
+    description: "Licenses and certifications, under Education on the site." },
   skills: { title: "Skills", one: "skill group", reorder: true, blank: blankSkills,
     description: "Grouped skills, in this order." },
+  media: { title: "Media", one: "video or post", reorder: true, blank: blankMedia,
+    description: "Talks, videos and posts to show. YouTube and Vimeo links play on the page; anything else is a link." },
   posts: { title: "Posts", one: "post", reorder: false, blank: blankPost,
     description: "The blog stays hidden until a post is published." },
 };
@@ -29,6 +39,9 @@ const META: Record<CollectionName, { title: string; one: string; description: st
 function label(name: CollectionName, item: Any): string {
   if (name === "experience") return `${(item as Experience).role} · ${(item as Experience).company}`;
   if (name === "skills") return (item as SkillGroup).name;
+  if (name === "education") return (item as Education).school;
+  if (name === "certifications") return (item as Certification).name;
+  if (name === "media") return (item as Media).title || (item as Media).url;
   return (item as Project | Post).title;
 }
 
@@ -44,6 +57,13 @@ function details(name: CollectionName, item: Any): ReactNode {
     const p = item as Post;
     badges.push(p.published ? <Badge key="p" variant="success">Published</Badge> : <Badge key="d">Draft</Badge>);
   }
+  if (name === "education" && (item as Education).degree) {
+    badges.push(<span key="d" className="muted small">{(item as Education).degree}</span>);
+  }
+  if (name === "certifications" && (item as Certification).authority) {
+    badges.push(<span key="a" className="muted small">{(item as Certification).authority}</span>);
+  }
+  if (name === "media" && !(item as Media).visible) badges.push(<Badge key="h" variant="neutral">Hidden</Badge>);
   if (name === "skills") badges.push(<span key="s" className="muted small">{(item as SkillGroup).skills.length} skills</span>);
   if (hasFill(JSON.stringify(item))) badges.push(<Badge key="fill" variant="warning">Placeholders</Badge>);
   return badges;
@@ -165,7 +185,10 @@ function Editor({ name, id }: { name: CollectionName; id: number | null }) {
           } />
         {name === "projects" && <ProjectForm value={item as Project} onChange={setItem} />}
         {name === "experience" && <ExperienceForm value={item as Experience} onChange={setItem} />}
+        {name === "education" && <EducationForm value={item as Education} onChange={setItem} />}
+        {name === "certifications" && <CertificationForm value={item as Certification} onChange={setItem} />}
         {name === "skills" && <SkillsForm value={item as SkillGroup} onChange={setItem} />}
+        {name === "media" && <MediaForm value={item as Media} onChange={setItem} />}
         {name === "posts" && <PostForm value={item as Post} onChange={setItem} />}
         <div><Button type="submit" variant="primary" loading={busy}>Save</Button></div>
       </VStack>
@@ -264,6 +287,89 @@ function PostForm({ value, onChange }: { value: Post; onChange: (p: Post) => voi
         <Textarea label="Summary" rows={2} autoResize value={value.summary} onChange={(e) => set({ summary: e.target.value })} />
         <Textarea label="Body" hint={MD} rows={16} autoResize value={value.body} onChange={(e) => set({ body: e.target.value })} />
         <Switch label="Published" checked={value.published} onChange={(e) => set({ published: e.target.checked })} />
+      </VStack>
+    </Card>
+  );
+}
+
+const DATE_HINT = "A year (2020) or year and month (2020-09).";
+
+function DateInput(props: { label: string; hint?: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <Input label={props.label} hint={props.hint ?? DATE_HINT} value={props.value} pattern={DATE_PATTERN}
+      placeholder="2020-09" inputMode="numeric" onChange={(e) => props.onChange(e.target.value.trim())} />
+  );
+}
+
+function EducationForm({ value, onChange }: { value: Education; onChange: (e: Education) => void }) {
+  const set = (change: Partial<Education>) => onChange({ ...value, ...change });
+  return (
+    <Card>
+      <VStack gap={4}>
+        <Input label="School" required value={value.school} onChange={(e) => set({ school: e.target.value })} />
+        <Input label="Degree" hint="e.g. B.S. Industrial Engineering" value={value.degree}
+          onChange={(e) => set({ degree: e.target.value })} />
+        <HStack gap={4} wrap>
+          <DateInput label="Start" value={value.start} onChange={(start) => set({ start })} />
+          <DateInput label="End" value={value.end} onChange={(end) => set({ end })} />
+        </HStack>
+        <Textarea label="Notes" hint={MD} rows={3} autoResize value={value.notes} onChange={(e) => set({ notes: e.target.value })} />
+      </VStack>
+    </Card>
+  );
+}
+
+function CertificationForm({ value, onChange }: { value: Certification; onChange: (c: Certification) => void }) {
+  const set = (change: Partial<Certification>) => onChange({ ...value, ...change });
+  return (
+    <Card>
+      <VStack gap={4}>
+        <Input label="Name" required value={value.name} onChange={(e) => set({ name: e.target.value })} />
+        <Input label="Issued by" value={value.authority} onChange={(e) => set({ authority: e.target.value })} />
+        <Input label="Credential link" type="url" placeholder="https://" value={value.url}
+          onChange={(e) => set({ url: e.target.value })} />
+        <HStack gap={4} wrap>
+          <DateInput label="Issued" value={value.issued} onChange={(issued) => set({ issued })} />
+          <DateInput label="Expires" hint="Empty if it doesn't." value={value.expires} onChange={(expires) => set({ expires })} />
+        </HStack>
+      </VStack>
+    </Card>
+  );
+}
+
+function MediaForm({ value, onChange }: { value: Media; onChange: (m: Media) => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const set = (change: Partial<Media>) => onChange({ ...value, ...change });
+  async function lookup() {
+    setBusy(true);
+    try {
+      const found = await api.lookup(value.url);
+      set({ title: found.title || value.title });
+      toast.success(found.embed ? `Found it: plays on the page (${found.embed})` : "Found it: shows as a link");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card>
+      <VStack gap={4}>
+        <HStack gap={2} align="end" wrap>
+          <div style={{ flex: "1 1 20rem" }}>
+            <Input label="Link" type="url" required placeholder="https://www.youtube.com/watch?v=..."
+              hint="A YouTube or Vimeo video plays on the page. A post on X, Bluesky, LinkedIn or anywhere else shows as a link."
+              value={value.url} onChange={(e) => set({ url: e.target.value })} />
+          </div>
+          <Button variant="secondary" leftIcon="search" loading={busy} disabled={!value.url} onClick={() => void lookup()}>
+            Fill in the title
+          </Button>
+        </HStack>
+        <Input label="Title" value={value.title} onChange={(e) => set({ title: e.target.value })} />
+        <Textarea label="Note" hint="A line of context, e.g. where the talk was." rows={2} autoResize value={value.note}
+          onChange={(e) => set({ note: e.target.value })} />
+        <Switch label="Shown on the site" checked={value.visible} onChange={(e) => set({ visible: e.target.checked })} />
       </VStack>
     </Card>
   );

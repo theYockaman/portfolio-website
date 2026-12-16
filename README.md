@@ -12,6 +12,10 @@ background worker) and [ui-kit](https://github.com/theYockaman/ui-kit) (`@theyoc
 | --- | --- | --- |
 | ![Home page on a phone, light theme](docs/screenshots/phone-light.png) | ![Home page on a phone, dark theme](docs/screenshots/phone-dark.png) | ![The admin's overview of placeholders left to fill in](docs/screenshots/admin-overview.png) |
 
+| Live GitHub section | LinkedIn import | GitHub settings |
+| --- | --- | --- |
+| ![The home page's GitHub section: public repositories, recently updated](docs/screenshots/desktop-github.png) | ![The admin's LinkedIn import page](docs/screenshots/admin-import.png) | ![The admin's GitHub page: username and which repositories show](docs/screenshots/admin-github.png) |
+
 ## What's on the site
 
 - **First screen:** name, a one-line pitch, roles, availability, **Download résumé** and **Contact me**, all
@@ -19,7 +23,14 @@ background worker) and [ui-kit](https://github.com/theYockaman/ui-kit) (`@theyoc
 - **Work:** featured projects grouped as work case studies, AI and automation, and engineering. Each has
   problem → what I built → result, screenshots and its own page (`/projects/<slug>`). Private repositories say
   "demo on request" instead of a dead link.
-- **Experience:** a timeline with measurable wins. **Skills:** grouped. **All projects:** a curated list.
+- **Experience:** a timeline with measurable wins. **Education and certifications.** **Skills:** grouped.
+  **All projects:** a curated list. All of these can be filled from your **LinkedIn** data export
+  ([docs/linkedin-import.md](docs/linkedin-import.md)), then edited; importing again keeps your edits.
+- **GitHub, live:** your public repositories (pinned, or recently updated, with languages and stars) and, with a
+  token, a contribution heatmap. Refreshed hourly; the featured projects above stay hand-picked, and private
+  repositories only ever appear as projects you add yourself.
+- **Your profiles elsewhere** (LinkedIn, GitHub, X, Instagram, YouTube, Bluesky and more) as icon links marked
+  `rel="me"`, and **media**: YouTube and Vimeo videos play in place; other posts show as links.
 - **Contact form:** a honeypot field, a per-sender and an hourly limit. Messages go to
   [notifications-kit](https://github.com/theYockaman/notifications-kit) by webhook, with email as the fallback,
   and always land in the admin's **Messages** page.
@@ -29,9 +40,10 @@ background worker) and [ui-kit](https://github.com/theYockaman/ui-kit) (`@theyoc
 
 ## The admin
 
-`/admin/` is for you alone: sign in as the admin you made on the server. It edits the profile (pitch, about, links,
-accent color, photo and résumé PDF), projects, experience, skills and posts, uploads images, and shows contact
-messages. **Overview** lists every placeholder still on the site, each linking to where you fix it.
+`/admin/` is for you alone: sign in as the admin you made on the server. It edits the profile (pitch, about,
+profiles elsewhere, accent color, photo and résumé PDF), projects, experience, education, certifications, skills,
+media and posts, uploads images, imports your LinkedIn export, picks which GitHub repositories show, and shows
+contact messages. **Overview** lists every placeholder still on the site, each linking to where you fix it.
 
 In text, a placeholder looks like `{{fill: what to write}}`. The public site shows it highlighted, so nothing
 half-written goes unnoticed. The starter content in [content/site/seed.json](content/site/seed.json) uses them

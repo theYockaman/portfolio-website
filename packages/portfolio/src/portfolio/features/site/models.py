@@ -1,10 +1,11 @@
-"""The portfolio's content tables: the profile, projects, experience, skills, posts and uploaded files."""
+"""The portfolio's content tables: the profile, projects, experience, education, certifications, skills, media,
+posts and uploaded files, plus what the LinkedIn import and the GitHub refresh remember."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, Integer, Text
+from sqlalchemy import JSON, Boolean, Integer, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from portfolio.core.db import Base, utc_now
@@ -28,6 +29,8 @@ class ProfileRow(Base):
     resume: Mapped[str | None] = mapped_column(Text, nullable=True)  # an upload's name (a PDF)
     accent: Mapped[str] = mapped_column(Text, default="#2563eb")
     seo_description: Mapped[str] = mapped_column(Text, default="")
+    github_username: Mapped[str] = mapped_column(Text, default="")   # shows live public repos when set
+    github_hidden: Mapped[list[Any]] = mapped_column(JSON, default=list)  # repo names never shown
     updated_at: Mapped[str] = mapped_column(Text, default=utc_now)
 
 
@@ -72,6 +75,77 @@ class ExperienceRow(Base):
     wins: Mapped[list[Any]] = mapped_column(JSON, default=list)      # one measurable win per string
     tech: Mapped[list[Any]] = mapped_column(JSON, default=list)
     sort: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class EducationRow(Base):
+    """A school, as LinkedIn lists it."""
+
+    __tablename__ = "site_education"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    school: Mapped[str] = mapped_column(Text)
+    degree: Mapped[str] = mapped_column(Text, default="")            # "B.S. Engineering"
+    start: Mapped[str] = mapped_column(Text, default="")             # "2016" or "2016-08"
+    end: Mapped[str] = mapped_column(Text, default="")
+    notes: Mapped[str] = mapped_column(Text, default="")             # Markdown: activities, honors
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class CertificationRow(Base):
+    """A license or certification."""
+
+    __tablename__ = "site_certifications"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    authority: Mapped[str] = mapped_column(Text, default="")         # who issued it
+    url: Mapped[str] = mapped_column(Text, default="")               # where to verify it
+    issued: Mapped[str] = mapped_column(Text, default="")            # "2024-03"
+    expires: Mapped[str] = mapped_column(Text, default="")
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class MediaRow(Base):
+    """A video or post picked to show on the site: YouTube and Vimeo embed, anything else is a link card."""
+
+    __tablename__ = "site_media"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    url: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text, default="")
+    note: Mapped[str] = mapped_column(Text, default="")              # a line about it
+    visible: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ImportRow(Base):
+    """What one item looked like when an import last wrote it, so a re-import can tell your edits from its own."""
+
+    __tablename__ = "site_imports"
+    __table_args__ = (UniqueConstraint("source", "key"), {"sqlite_autoincrement": True})
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source: Mapped[str] = mapped_column(Text)                        # "linkedin"
+    key: Mapped[str] = mapped_column(Text)                           # "positions:acme|engineer|2020-01"
+    collection: Mapped[str] = mapped_column(Text)                    # "experience", or "profile"
+    item_id: Mapped[int] = mapped_column(Integer)
+    snapshot: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # the imported fields' values
+    imported_at: Mapped[str] = mapped_column(Text, default=utc_now)
+
+
+class GitHubCacheRow(Base):
+    """The last public GitHub data fetched for the profile's username. Always id 1."""
+
+    __tablename__ = "site_github_cache"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(Text, default="")
+    data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    fetched_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error: Mapped[str] = mapped_column(Text, default="")
 
 
 class SkillGroupRow(Base):

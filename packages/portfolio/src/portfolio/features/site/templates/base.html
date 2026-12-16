@@ -17,7 +17,7 @@
   {% if image %}<meta property="og:image" content="{{ image }}">{% endif %}
   <meta name="twitter:card" content="{{ 'summary_large_image' if image else 'summary' }}">
   <meta name="theme-color" content="{{ profile.accent }}">
-  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="{{ static_url("favicon.svg") }}" type="image/svg+xml">
   <link rel="sitemap" type="application/xml" href="/sitemap.xml">
   <script>
     (function () {
@@ -27,11 +27,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/static/tokens.css">
-  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="{{ static_url("tokens.css") }}">
+  <link rel="stylesheet" href="{{ static_url("site.css") }}">
   <style>:root { --accent: {{ profile.accent }}; }</style>
   <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "Person", "name": profile.name, "jobTitle": profile.roles | join(", "), "description": profile.pitch | plain, "url": site_url, "sameAs": same_as} | tojson }}</script>
-  <script src="/static/site.js" defer></script>
+  <script src="{{ static_url("site.js") }}" defer></script>
 </head>
 <body class="{{ 'home' if path == '/' else 'inner' }}">
   <a class="skip" href="#main">Skip to content</a>
@@ -58,16 +58,24 @@
           </a>
           <a class="button" href="{{ '/#contact' if path != '/' else '#contact' }}">Contact me</a>
         </div>
-        <ul class="links" aria-label="Elsewhere">
-          {% if profile.email %}<li><a href="mailto:{{ profile.email }}">{{ profile.email }}</a></li>{% endif %}
-          {% for link in profile.links %}<li><a href="{{ link.url }}" rel="me noopener">{{ link.label }}</a></li>{% endfor %}
+        {% if profile.email or profile.links %}
+        <ul class="socials" aria-label="Elsewhere">
+          {% for link in profile.links %}
+          {% set where = platform(link.url) %}
+          <li><a href="{{ link.url }}" rel="me noopener" aria-label="{{ link.label or where.name }}" title="{{ link.label or where.name }}">{{ icon(where.key) }}</a></li>
+          {% endfor %}
+          {% if profile.email %}<li><a href="mailto:{{ profile.email }}" aria-label="Email {{ profile.email }}" title="{{ profile.email }}">{{ icon("email") }}</a></li>{% endif %}
         </ul>
+        {% endif %}
         <nav class="nav" aria-label="Sections">
           <ul>
             <li><a href="/#work">Work</a></li>
             <li><a href="/#experience">Experience</a></li>
+            {% if content.education or content.certifications %}<li><a href="/#education">Education</a></li>{% endif %}
             <li><a href="/#skills">Skills</a></li>
             <li><a href="/#projects">Projects</a></li>
+            {% if content.github %}<li><a href="/#github">GitHub</a></li>{% endif %}
+            {% if content.media %}<li><a href="/#media">Media</a></li>{% endif %}
             {% if show_blog %}<li><a href="/blog">Writing</a></li>{% endif %}
             <li><a href="/#contact">Contact</a></li>
           </ul>

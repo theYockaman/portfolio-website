@@ -91,7 +91,7 @@ if ! ./compose.sh up -d --wait; then
 fi
 
 port="${PORTFOLIO_API_PORT:-$(env_value PORTFOLIO_API_PORT)}"
-port="${port:-8099}"
+port="${port:-8190}"
 echo
 echo "Done. Open http://127.0.0.1:$port and sign in as the admin; add everyone else on the Users page."
 echo "It answers on this computer only. To use it from your other devices, see infra/README.md,"

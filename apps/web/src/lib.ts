@@ -1,6 +1,6 @@
 /** Small helpers the pages share. No React, so they're easy to test. */
 
-import type { Experience, Post, Project, SkillGroup } from "./api";
+import type { Certification, Education, Experience, Media, Post, Project, SkillGroup } from "./api";
 
 /** One entry per non-empty line. */
 export function lines(text: string): string[] {
@@ -84,6 +84,27 @@ export const blankExperience = (): Experience => ({
   tech: [],
   sort: 0,
 });
+
+export const blankEducation = (): Education => ({ school: "", degree: "", start: "", end: "", notes: "", sort: 0 });
+
+export const blankCertification = (): Certification => ({
+  name: "",
+  authority: "",
+  url: "",
+  issued: "",
+  expires: "",
+  sort: 0,
+});
+
+export const blankMedia = (): Media => ({ url: "", title: "", note: "", visible: true, sort: 0 });
+
+/** "YYYY" or "YYYY-MM" (or empty), as the API takes dates. */
+export const DATE_PATTERN = String.raw`\d{4}(-(0[1-9]|1[0-2]))?`;
+
+/** A count with its noun: plural(1, "change") -> "1 change". */
+export function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
 
 export const blankSkills = (): SkillGroup => ({ name: "", skills: [], sort: 0 });
 

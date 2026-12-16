@@ -25,3 +25,8 @@ every_minutes = 1
 name = "daily-uploads-archive"
 job = "site.archive_uploads"
 every_minutes = 1440
+
+[[schedules]]
+name = "hourly-github-refresh"
+job = "site.github_refresh"
+every_minutes = 60
