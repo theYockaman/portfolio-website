@@ -1,0 +1,44 @@
+{% macro shot(image, loading="lazy", sizes="(min-width: 1024px) 640px, 100vw") %}
+  {% if image.src %}
+  <img src="/uploads/{{ image.src }}" alt="{{ image.alt }}" loading="{{ loading }}" decoding="async" sizes="{{ sizes }}">
+  {% else %}
+  <div class="shot-placeholder" role="img" aria-label="Screenshot coming soon{{ ': ' ~ image.alt if image.alt }}">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg>
+    <span>Screenshot coming soon</span>
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro tags(items, label="Built with") %}
+  {% if items %}
+  <ul class="tags" aria-label="{{ label }}">{% for item in items %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% endif %}
+{% endmacro %}
+
+{% macro project_links(project, detail=True) %}
+  <p class="card-links">
+    {% if detail %}<a href="/projects/{{ project.slug }}">Read the case study<span class="visually-hidden">: {{ project.title }}</span> →</a>{% endif %}
+    {% if project.repo_url and project.repo_public %}<a href="{{ project.repo_url }}" rel="noopener">Code<span class="visually-hidden"> for {{ project.title }}</span></a>{% endif %}
+    {% if project.repo_url and not project.repo_public %}<span class="private" title="The code is in a private repository; a walkthrough is available on request.">Private repo · demo on request</span>{% endif %}
+    {% if project.live_url %}<a href="{{ project.live_url }}" rel="noopener">Live<span class="visually-hidden"> {{ project.title }}</span></a>{% endif %}
+  </p>
+{% endmacro %}
+
+{% macro card(project, first=False) %}
+  <article class="card" aria-labelledby="p-{{ project.slug }}">
+    <a class="card-shot" href="/projects/{{ project.slug }}" tabindex="-1" aria-hidden="true">
+      {{ shot(project.images[0] if project.images else {"src": "", "alt": project.title}, "eager" if first else "lazy") }}
+    </a>
+    <div class="card-body">
+      <h3 id="p-{{ project.slug }}"><a href="/projects/{{ project.slug }}">{{ project.title }}</a></h3>
+      {% if project.summary %}<p class="summary">{{ project.summary | md_inline }}</p>{% endif %}
+      <dl class="pbr">
+        {% if project.problem %}<div><dt>Problem</dt><dd>{{ project.problem | plain(220) }}</dd></div>{% endif %}
+        {% if project.built %}<div><dt>What I built</dt><dd>{{ project.built | plain(220) }}</dd></div>{% endif %}
+        {% if project.result %}<div><dt>Result</dt><dd>{{ project.result | md_inline }}</dd></div>{% endif %}
+      </dl>
+      {{ tags(project.tech) }}
+      {{ project_links(project) }}
+    </div>
+  </article>
+{% endmacro %}

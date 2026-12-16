@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portfolio"
+version = "0.1.0"
+description = "Portfolio: core, features and integrations on top of utilities-kit"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "portfolio-utilities-kit>=0.1,<1",
+    "pydantic>=2.7,<3",
+    "fastapi>=0.165",  # Depends(scope=..., max_concurrency=...)
+    "sqlalchemy>=2.0,<3",
+    "alembic>=1.13,<2",
+    "psycopg[binary]>=3.3.10,<4",
+    "jinja2>=3.1,<4",  # the public pages are server-rendered templates
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=0.23", "httpx>=0.29.0,<1", "ruff>=0.17.7"]
+
+[project.scripts]
+portfolio = "portfolio.core.cli:main"
+
+# Loaded by pytest wherever portfolio is installed: --postgres runs any suite on a throwaway Postgres database.
+[project.entry-points.pytest11]
+portfolio = "portfolio.testing"
+
+[tool.uv.sources]
+portfolio-utilities-kit = { workspace = true }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# Alembic loads these by path, so they ship as data alongside the package.
+[tool.setuptools.package-data]
+portfolio = ["migrations/*.py", "migrations/*.mako", "migrations/versions/*.py",
+             "features/site/templates/*.html", "features/site/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

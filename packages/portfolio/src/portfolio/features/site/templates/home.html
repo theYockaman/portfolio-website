@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card, tags %}
+{% block main %}
+  {% if profile.about %}
+  <section id="about" class="section" aria-labelledby="about-title">
+    <h2 id="about-title" class="section-title">About</h2>
+    <div class="prose">{{ profile.about | md }}</div>
+  </section>
+  {% endif %}
+
+  <section id="work" class="section" aria-labelledby="work-title">
+    <h2 id="work-title" class="visually-hidden">Selected work</h2>
+    {% for kind, projects in sections %}
+    {% set outer_first = loop.first %}
+    <div class="group" id="work-{{ kind | replace('_', '-') }}">
+      <h2 class="section-title">{{ kind_title(kind) }}</h2>
+      <div class="cards">
+        {% for project in projects %}{{ card(project, first=outer_first and loop.first) }}{% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  {% if content.experience %}
+  <section id="experience" class="section" aria-labelledby="experience-title">
+    <h2 id="experience-title" class="section-title">Experience</h2>
+    <ol class="timeline">
+      {% for job in content.experience %}
+      <li class="job">
+        <p class="when">{% if job.start %}<time datetime="{{ job.start }}">{{ job.start | month }}</time> – {% if job.end %}<time datetime="{{ job.end }}">{{ job.end | month }}</time>{% else %}Present{% endif %}{% else %}<mark class="fill" title="Placeholder: fill this in">dates</mark>{% endif %}</p>
+        <div>
+          <h3>{{ job.role | md_inline }} <span class="at">· {{ job.company | md_inline }}</span></h3>
+          {% if job.location %}<p class="where">{{ job.location }}</p>{% endif %}
+          {% if job.summary %}<p>{{ job.summary | md_inline }}</p>{% endif %}
+          {% if job.wins %}
+          <ul class="wins">{% for win in job.wins %}<li>{{ win | md_inline }}</li>{% endfor %}</ul>
+          {% endif %}
+          {{ tags(job.tech, "Tools") }}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    <p><a class="more" href="/resume">Full résumé (PDF) →</a></p>
+  </section>
+  {% endif %}
+
+  {% if content.skills %}
+  <section id="skills" class="section" aria-labelledby="skills-title">
+    <h2 id="skills-title" class="section-title">Skills</h2>
+    <div class="skills">
+      {% for group in content.skills %}
+      <div class="skill-group">
+        <h3>{{ group.name }}</h3>
+        {{ tags(group.skills, group.name) }}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if content.others %}
+  <section id="projects" class="section" aria-labelledby="projects-title">
+    <h2 id="projects-title" class="section-title">All projects</h2>
+    <ul class="project-list">
+      {% for project in content.others %}
+      <li>
+        <h3><a href="/projects/{{ project.slug }}">{{ project.title }}</a></h3>
+        {% if project.summary %}<p>{{ project.summary | md_inline }}</p>{% endif %}
+        {{ tags(project.tech) }}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if show_blog %}
+  <section id="writing" class="section" aria-labelledby="writing-title">
+    <h2 id="writing-title" class="section-title">Writing</h2>
+    <ul class="project-list">
+      {% for post in content.posts[:3] %}
+      <li><h3><a href="/blog/{{ post.slug }}">{{ post.title }}</a></h3>{% if post.summary %}<p>{{ post.summary }}</p>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <p><a class="more" href="/blog">All posts →</a></p>
+  </section>
+  {% endif %}
+
+  <section id="contact" class="section" aria-labelledby="contact-title">
+    <h2 id="contact-title" class="section-title">Contact</h2>
+    <p class="lead">Hiring, or have a supply-chain or automation problem to talk through? Send a note and I'll reply by email{% if profile.email %}, or write to <a href="mailto:{{ profile.email }}">{{ profile.email }}</a>{% endif %}.</p>
+    <form class="contact" method="post" action="/contact" data-contact novalidate>
+      <div class="field">
+        <label for="c-name">Name</label>
+        <input id="c-name" name="name" autocomplete="name" required maxlength="100">
+      </div>
+      <div class="field">
+        <label for="c-email">Email</label>
+        <input id="c-email" name="email" type="email" autocomplete="email" required maxlength="200">
+      </div>
+      <div class="field wide">
+        <label for="c-message">Message</label>
+        <textarea id="c-message" name="message" rows="6" required minlength="10" maxlength="5000"></textarea>
+      </div>
+      <div class="field trap" aria-hidden="true">
+        <label for="c-website">Leave this empty</label>
+        <input id="c-website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+      <div class="form-foot wide">
+        <button class="button primary" type="submit">Send message</button>
+        <p class="status" role="status" aria-live="polite" data-status>
+          {% if sent %}Thanks, your message is on its way. I'll reply by email.{% endif %}
+          {% if form_error %}<span class="error">{{ form_error }}</span>{% endif %}
+        </p>
+      </div>
+    </form>
+  </section>
+{% endblock %}

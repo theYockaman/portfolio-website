@@ -1,0 +1,38 @@
+# Copy to portfolio.toml in this folder for private machine overrides (scripts/dev/bootstrap.py does it).
+# That file is gitignored: keep credentials here or in the process environment, never in base/dev/prod.
+env = "dev"
+# api_port = 8099
+# cors_origins = ["http://localhost:5180"]
+# api_host = "0.0.0.0"         # reachable from other devices; needs an admin (portfolio users create-admin)
+# [auth]
+# session_days = 30            # how long a sign-in lasts
+# lockout_attempts = 5         # wrong passwords for one username within lockout_minutes lock it that long
+# lockout_minutes = 15
+# secure_cookie = true         # default: Secure when the request came over https
+# [notifications]
+# public_url = "https://portfolio.example.com"   # links in email and push open here
+# [notifications.email]
+# host = "smtp.example.com"
+# port = 587                   # security = "starttls" (default), "ssl" (usually port 465) or "none"
+# username = "portfolio@example.com"
+# password = "replace-with-the-smtp-password"
+# from_address = "Portfolio <portfolio@example.com>"
+# [notifications.push]
+# server = "https://ntfy.sh"   # or your own ntfy server
+# token = "tk_replace-if-your-server-needs-one"
+# database_url = "postgresql+psycopg://portfolio:password@127.0.0.1:5432/portfolio"   # default: SQLite in var/data
+# [site]
+# public_url = "https://portfolio.example.com"   # canonical links, Open Graph and the sitemap use it
+# upload_max_mb = 15
+# [contact]
+# webhook_url = "http://127.0.0.1:8180/api/events"   # notifications-kit; leave empty to use email only
+# webhook_token = "nk_replace-with-a-notifications-kit-token"
+# email_to = "you@example.com"   # fallback when the webhook fails; uses [notifications.email]
+# per_ip_limit = 3               # messages one sender may send per per_ip_window_minutes
+# per_ip_window_minutes = 10
+# hourly_limit = 30              # messages from everyone per hour
+# trust_forwarded_for = false    # true only behind a proxy you run (Caddy in production)
+# [backups]
+# keep_daily = 7
+# keep_weekly = 4
+

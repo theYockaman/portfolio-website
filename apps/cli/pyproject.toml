@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portfolio-cli"
+version = "0.1.0"
+description = "Terminal client for Portfolio: a thin HTTP client of portfolio-api (port 8099)"
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.29.0,<1"]
+
+[project.scripts]
+portfolio-cli = "portfolio_cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,22 +1,42 @@
-# OS
-.DS_Store
+# Runtime output never lives in the source tree's history
+var/*
+!var/README.md
+!var/*/README.md
+.env
+*.pid
 
 # Python
 __pycache__/
 *.py[cod]
-
-# Virtual environments
-venv/
 .venv/
-env/
-
-# Build output
+*.egg-info/
 build/
 dist/
-*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
 
-# Local config
-.env
+# Node
+node_modules/
+*.tsbuildinfo
+apps/web/coverage/
+apps/web/test-results/
+apps/web/playwright-report/
 
-# Local database
-instance/*.db
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Private machine configuration
+configs/local/portfolio.toml
+
+# Secrets and machine-local files (the example env files stay tracked)
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# The VPS address for scripts/deploy/deploy.sh
+scripts/deploy/deploy.env
