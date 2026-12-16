@@ -72,6 +72,25 @@ def test_a_damaged_code_file_is_replaced(cfg: AppConfig) -> None:
     assert len(code.ensure(cfg)) == code.LENGTH
 
 
+def test_clear_waits_out_a_reader_holding_the_file(cfg: AppConfig, monkeypatch: pytest.MonkeyPatch) -> None:
+    """On Windows a request reading the code blocks its delete for a moment: clear retries instead of failing the
+    request that just finished setup."""
+    code.ensure(cfg)
+    real_unlink = type(code.code_file(cfg)).unlink
+    tries: list[int] = []
+
+    def busy_twice(path: os.PathLike, missing_ok: bool = False) -> None:
+        """Fail like a file another process has open, twice, then delete."""
+        tries.append(1)
+        if len(tries) <= 2:
+            raise PermissionError(32, "The process cannot access the file")
+        real_unlink(path, missing_ok=missing_ok)
+
+    monkeypatch.setattr(type(code.code_file(cfg)), "unlink", busy_twice)
+    code.clear(cfg)
+    assert len(tries) == 3 and code.read(cfg) is None
+
+
 def test_announce_prints_the_code_and_where_to_use_it(cfg: AppConfig) -> None:
     """The console banner names the address and the file."""
     out = io.StringIO()

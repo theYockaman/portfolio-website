@@ -84,17 +84,16 @@ def matches(cfg: AppConfig, given: str) -> bool:
 
 
 def clear(cfg: AppConfig) -> None:
-    """Delete the code: setup is done.
-
-    On Windows a file another request is reading at that moment can't be deleted, so this tries for about a second.
-    If it still can't, the file stays until the next start (``prepare`` deletes it): setup is locked in the database
-    either way, so the old code opens nothing."""
-    for _ in range(20):
+    """Delete the code: setup is done. On Windows a request reading the file at that moment blocks the delete, so try
+    a few times; a file left behind is harmless (setup is locked in the database, so the code is never checked
+    again) and the next start deletes it."""
+    path = code_file(cfg)
+    for attempt in range(20):
         try:
-            code_file(cfg).unlink(missing_ok=True)
+            path.unlink(missing_ok=True)
             return
         except PermissionError:
-            time.sleep(0.05)
+            time.sleep(0.05 * (attempt + 1))
 
 
 def announce(cfg: AppConfig, code: str, stream: TextIO | None = None) -> None:
