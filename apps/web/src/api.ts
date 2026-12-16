@@ -304,7 +304,14 @@ export interface StepResult {
   field: string | null;
 }
 
-export type StepValues = Record<string, string | number | boolean>;
+export type StepValues = Record<string, string | number | boolean | null>;
+
+/** An account `portfolio setup reset --keep-data` disabled, which the new admin can take over with all it owns. */
+export interface Takeover {
+  id: number;
+  username: string;
+  role: string;
+}
 
 export const api = {
   status: () => request<AuthStatus>("/api/auth/status"),
@@ -313,10 +320,14 @@ export const api = {
     request<{ user: User }>("/api/auth/login", { method: "POST", body: { username, password } }).then((r) => r.user),
 
   setup: () => request<SetupInfo>("/api/setup"),
-  setupCode: (code: string) => request<null>("/api/setup/code", { method: "POST", body: { code } }),
+  /** The old accounts the new admin can take over (empty on a new install); throws 403 for a wrong code. */
+  setupCode: (code: string) =>
+    request<{ takeover?: Takeover[] } | null>("/api/setup/code", { method: "POST", body: { code } })
+      .then((r) => r?.takeover ?? []),
   setupCheck: (step: string, code: string, values: StepValues) =>
     request<StepResult>(`/api/setup/steps/${encodeURIComponent(step)}`, { method: "POST", body: { code, values } }),
-  setupFinish: (body: { code: string; admin: { username: string; password: string }; basics: Basics;
+  setupFinish: (body: { code: string; admin: { username: string; password: string; takeover: number | null };
+    basics: Basics;
     steps: Record<string, StepValues | null> }) =>
     request<{ user: User }>("/api/setup", { method: "POST", body }).then((r) => r.user),
   logout: () => request<null>("/api/auth/logout", { method: "POST" }),

@@ -3,9 +3,13 @@
  * playwright.config.ts). One test walks every step; it reads the setup code from the file the server wrote, as an
  * operator would. Then setup is locked, in the browser and the API.
  *
+ * A second test then runs `portfolio setup reset --keep-data` on that server, as an operator handing a running site
+ * back to the wizard, and takes over the old admin account: the content stays.
+ *
  * With E2E_SCREENSHOTS=<folder> it also saves a picture of each step (the README's screenshots).
  */
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
@@ -54,7 +58,7 @@ test("a new install is set up in the browser, then setup is locked", async ({ pa
   await page.getByRole("textbox", { name: "Username" }).fill(ADMIN.username);
   const password = page.locator("input[name=password]");
   const confirm = page.locator("input[name=confirm]");
-  await password.fill("too short");
+  await password.fill("short");
   await expect(page.getByText("3 more characters needed")).toBeVisible();
   await password.fill(ADMIN.password);
   await expect(page.getByText(/^Strength: (Fair|Good|Strong)$/)).toBeVisible();
@@ -117,3 +121,40 @@ test("a new install is set up in the browser, then setup is locked", async ({ pa
   await expect(stranger.getByText(`Signed in as ${ADMIN.username}`)).toBeVisible();
   await stranger.close();
 });
+
+test("setup reset --keep-data hands the site back to the wizard, and the admin takes over the old account",
+  async ({ page }) => {
+    test.skip(!root(), "needs the setup project's own server");
+    execFileSync("uv", ["run", "--no-sync", "portfolio", "setup", "reset", "--keep-data"], {
+      cwd: join(import.meta.dirname, "../../.."),
+      env: { ...process.env, PORTFOLIO_ROOT: root(), PORTFOLIO_ENV: "dev", PORTFOLIO_USE_LOCAL_CONFIG: "false" },
+      stdio: ["ignore", "ignore", "inherit"], // the new code stays out of the test log
+    });
+    expect(await (await page.request.get("/api/setup")).json()).toMatchObject({ needed: true });
+    const code = readFileSync(codeFile(), "utf-8").trim();
+
+    await page.goto("/setup");
+    await page.getByRole("textbox", { name: "Setup code" }).fill(code);
+    await page.getByRole("button", { name: "Next" }).click();
+
+    // The old admin is offered, picked, and its name filled in.
+    await expect(page.getByText("Existing data found")).toBeVisible();
+    await expect(page.getByRole("radio", { name: `Take over ${ADMIN.username} (admin)` })).toBeChecked();
+    await expect(page.getByRole("textbox", { name: "Username" })).toHaveValue(ADMIN.username);
+    await page.getByText("Start fresh", { exact: true }).click(); // the input itself is styled out of sight
+    await expect(page.getByRole("textbox", { name: "Username" })).toHaveValue("");
+    await page.getByText(`Take over ${ADMIN.username} (admin)`, { exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Username" })).toHaveValue(ADMIN.username);
+    const replacement = "a different long password";
+    await page.locator("input[name=password]").fill(replacement);
+    await page.locator("input[name=confirm]").fill(replacement);
+    await snap(page, "5-takeover");
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next" }).click(); // the site's name and time zone, as they were
+    await page.getByRole("button", { name: "Finish setup" }).click(); // GitHub left empty: skipped
+
+    await expect(page.getByText(`Signed in as ${ADMIN.username}`)).toBeVisible({ timeout: 20_000 });
+    const profile = await (await page.request.get("/api/site/profile")).json();
+    expect(profile.github_username).toBe("octocat"); // the content stayed
+    expect(await (await page.request.get("/api/auth/status")).json()).toMatchObject({ users: true, setup: false });
+  });

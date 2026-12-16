@@ -49,6 +49,10 @@ python -m portfolio.core.cli users create-admin <you>` makes the admin and locks
 script, make a personal token on the **Account** page:
 `curl -H "Authorization: Bearer $PORTFOLIO_TOKEN" http://127.0.0.1:8190/health`.
 Locked out? `docker compose -f infra/compose.yaml run --rm api python -m portfolio.core.cli users reset-password <you>`.
+To hand a running install to its setup wizard again, keeping all its content: back up, then `docker compose -f
+infra/compose.yaml exec api python -m portfolio.core.cli setup reset --keep-data` and `docker compose -f
+infra/compose.yaml restart api`. Every account is disabled (none deleted); in the wizard, take over the old admin
+account or start fresh (details in [the setup feature](../packages/portfolio/src/portfolio/features/setup/README.md)).
 
 `infra/.env`, which Compose reads automatically, is the place for settings such as `PORTFOLIO_DB_PASSWORD`. It is
 gitignored and excluded from the image.
@@ -131,6 +135,13 @@ variables in your shell or `infra/.env`; unset means off. See
   finishes (enforced by the API, in one transaction, so two people can't both claim it), and the code is never in
   an HTTP response. Every route but `/livez`, `/api/auth/status`, sign-in, the setup wizard and the web UI needs a
   signed-in user.
+- A browser write needs `X-Requested-With: portfolio` and must come from the app's own address: its `Origin` must
+  match the `Host` it was sent to (so `http://127.0.0.1:8099`, `http://nathan-pc:8099` over Tailscale or a LAN
+  address all work, over plain http too), or be in `cors_origins` or `notifications.public_url`. The session
+  cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` whenever the request came over https.
+- `PORTFOLIO_ALLOWED_HOSTS='["nathan-pc","*.ts.net","100.111.135.58"]'` limits the host names the API answers to
+  (localhost always works); other names get 400. Empty, the default, allows any, because a container can't see
+  the names it's reached by.
 - Host ports bind to `127.0.0.1` only. To reach the stack from your own devices, use
   [Tailscale](#run-it-on-a-mac-for-your-tailnet) rather than changing `ports`. To open it to a wider network,
   change the host side of `ports` in `compose.yaml` and put TLS in front of it.

@@ -72,7 +72,8 @@ the one-time setup code the server printed to its log and wrote to `var/data/set
 `portfolio setup code` there), then your admin account, the site's name and time zone, and optionally your GitHub
 username. Finishing signs you in; the code stops working and the wizard is locked for good. Sign-up stays off: the
 portfolio has one admin. No browser? `portfolio users create-admin <you>` still works, and
-`portfolio users reset-password <you>` if you're locked out. Details:
+`portfolio users reset-password <you>` if you're locked out. `portfolio setup reset --keep-data` hands a running
+install back to the wizard without touching its content. Details:
 [features/setup](packages/portfolio/src/portfolio/features/setup/README.md).
 
 | | |

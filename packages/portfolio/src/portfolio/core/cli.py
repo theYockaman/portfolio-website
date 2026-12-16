@@ -185,13 +185,24 @@ def users_command(cfg: AppConfig, args: argparse.Namespace) -> int:
 
 
 def setup_command(cfg: AppConfig, args: argparse.Namespace) -> int:
-    """``portfolio setup status`` or ``code``: whether the setup wizard is open, and its one-time code."""
+    """``portfolio setup status``, ``code`` or ``reset --keep-data``: whether the setup wizard is open, its one-time
+    code, and opening it again on an install with data."""
+    from portfolio.core.actor import Actor
     from portfolio.core.lifecycle import shutdown, startup
     from portfolio.features.setup import code
     from portfolio.features.setup.service import SetupService
 
     app = asyncio.run(startup(cfg))
     try:
+        if args.action == "reset":
+            with app.session() as session:
+                result = SetupService(session, cfg).reset(Actor.system("cli"))
+            print(f"setup reset: disabled {len(result.disabled)} account(s) "
+                  f"({', '.join(result.disabled) or 'none'}), revoked {result.tokens_revoked} API token(s); "
+                  "all content kept")
+            print(f"open /setup and enter this code: {code.pretty(result.code)}")
+            print("restart the API so its log shows the code too; the new admin can take over an old account")
+            return 0
         with app.session() as session:
             needed = SetupService(session, cfg).needed()
         if not needed:
@@ -253,6 +264,9 @@ def main(argv: list[str] | None = None) -> int:
                                                                                         required=True)
     setup.add_parser("status", help="Whether the wizard is open (no admin yet)")
     setup.add_parser("code", help="Print the one-time setup code the wizard asks for")
+    reset = setup.add_parser("reset", help="Open the wizard again: disable every account, keep all data")
+    reset.add_argument("--keep-data", action="store_true", required=True,
+                       help="Required: content stays; accounts are disabled, never deleted")
     args = parser.parse_args(argv)
     if args.command == "validate":
         return validate()

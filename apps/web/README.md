@@ -32,7 +32,7 @@ Hash routes in [src/main.tsx](src/main.tsx), one file each in [src/pages/](src/p
 | `#/files` | Uploaded images and PDFs. |
 | `#/messages` | Contact messages: read, retry delivery, delete. |
 | `#/account` | Change your password. |
-| `#/setup` | The first-run setup wizard ([src/pages/Setup.tsx](src/pages/Setup.tsx)): shown instead of sign-in while no admin exists; `/setup` redirects here. Setup code, admin account, site name and time zone, then a step for each `setup_steps.py` a feature has (the site's GitHub username), drawn from its fields. |
+| `#/setup` | The first-run setup wizard ([src/pages/Setup.tsx](src/pages/Setup.tsx)): shown instead of sign-in while no admin exists; `/setup` redirects here. Setup code, admin account, site name and time zone, then a step for each `setup_steps.py` a feature has (the site's GitHub username), drawn from its fields. After `portfolio setup reset --keep-data` it also offers to take over the old admin account. |
 
 [src/api.ts](src/api.ts) is the only code that talks to the API; it sends `X-Requested-With: portfolio`, which the
 API requires before a cookie may change anything, and signs out on a 401.

@@ -44,7 +44,9 @@ services:
       dockerfile: infra/Dockerfile
       target: api
     image: portfolio-api
-    environment: *app-environment
+    environment:
+      <<: *app-environment
+      PORTFOLIO_HOST_PORT: ${PORTFOLIO_API_PORT:-8190}   # so the setup address the API prints has the host's port
     ports:
       - "127.0.0.1:${PORTFOLIO_API_PORT:-8190}:8099"
     volumes:

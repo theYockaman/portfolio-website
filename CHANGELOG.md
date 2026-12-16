@@ -9,6 +9,14 @@ Changes to Portfolio, newest first.
   username), then signs you in and locks for good. `install.sh`, `install.ps1` and `deploy.sh setup` no longer ask
   for an admin; they print the `/setup` address and the code. Sign-up is off. New CLI: `portfolio setup
   status|code` and `portfolio users reset-password`; `create-admin` still works and locks the wizard.
+- `portfolio setup reset --keep-data` hands a running install back to the wizard: every account is disabled (none
+  deleted), sessions end, API tokens are revoked, and all content stays. The wizard then offers "Existing data
+  found": take over the old admin account, or start fresh.
+- Passwords need 8 characters or more (`[auth] min_password_length`, never below 8); the wizard and the Account
+  page show the server's number.
+- Works over plain http on a tailnet (`http://nathan-pc:8190`): a browser write's Origin may match the request's
+  Host, and the session cookie is Secure only over https. New `allowed_hosts` (empty: any). The setup banner shows
+  the host's port in Docker.
 - Fixed: after signing in, the admin said "Signed in as" with no name until you reloaded.
 - Rebuilt the site on AppTemplate 0.2.0 (see `TEMPLATE_VERSION`), replacing the Flask app.
 - Public pages, server-rendered: first screen with résumé and contact, featured work (problem, what I built,

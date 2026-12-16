@@ -99,7 +99,7 @@ def clear(cfg: AppConfig) -> None:
 
 def announce(cfg: AppConfig, code: str, stream: TextIO | None = None) -> None:
     """Print the code and where to use it to the console (never to the JSON log file)."""
-    base = (cfg.notifications.public_url or f"http://127.0.0.1:{cfg.api_port}").rstrip("/")
+    base = (cfg.notifications.public_url or f"http://127.0.0.1:{cfg.host_port or cfg.api_port}").rstrip("/")
     lines = [
         "",
         "=" * 64,

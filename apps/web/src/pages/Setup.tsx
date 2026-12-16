@@ -6,12 +6,15 @@
  * site's name and time zone, then one step for each that a feature added (`setup_steps.py`, such as the GitHub
  * username). The server checks each step as you leave it, and everything again when you finish; nothing is kept
  * until then. Finishing signs you in. Sign-up stays off: a portfolio has one admin.
+ *
+ * After `portfolio setup reset --keep-data` the admin step also offers "Existing data found": take over an old,
+ * disabled account (it becomes the admin, so everything it made stays its own) or start fresh.
  */
-import { Alert, Card, Checkbox, Input, PasswordInput, Select, Spinner, Textarea, VStack, Wizard,
+import { Alert, Card, Checkbox, Input, PasswordInput, RadioGroup, Select, Spinner, Textarea, VStack, Wizard,
   type WizardStep } from "@theyockaman/ui";
 import { useEffect, useState } from "react";
 import { api, ApiError, type Basics, type SetupField, type SetupInfo, type SetupStep, type StepValues,
-  type User } from "../api";
+  type Takeover, type User } from "../api";
 import { blankValues, matchHint, strengthHint, timeZones } from "../lib";
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -70,7 +73,7 @@ export function SetupPage({ onDone, onAlreadyDone }: { onDone: (user: User) => v
 function SetupWizard({ info, onDone, onAlreadyDone }: {
   info: SetupInfo; onDone: (user: User) => void; onAlreadyDone: () => void;
 }) {
-  const min = info.min_password ?? 12;
+  const min = info.min_password ?? 8;
   const defaults: Basics = info.defaults ?? { app_name: "Portfolio", timezone: "UTC", signup_mode: "off" };
   const zone = browserZone();
   const zones = timeZones(defaults.timezone, zone);
@@ -83,6 +86,9 @@ function SetupWizard({ info, onDone, onAlreadyDone }: {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [fieldError, setFieldError] = useState<{ field: string | null; text: string } | null>(null);
+  // Old accounts the reset disabled (null until the code is checked) and the one to take over (null: start fresh).
+  const [options, setOptions] = useState<Takeover[] | null>(null);
+  const [takeover, setTakeover] = useState<number | null>(null);
   const [basics, setBasics] = useState<Basics>({
     ...defaults, signup_mode: "off", timezone: zone && zones.includes(zone) ? zone : defaults.timezone,
   });
@@ -165,7 +171,13 @@ function SetupWizard({ info, onDone, onAlreadyDone }: {
       ),
       validate: async () => {
         try {
-          await api.setupCode(code.trim());
+          const found = await api.setupCode(code.trim());
+          if (options === null) {
+            // First time through: offer to keep the old admin's data, under its old name.
+            setOptions(found);
+            setTakeover(found[0]?.id ?? null);
+            if (!username && found[0]) setUsername(found[0].username);
+          }
           setCode(code.trim());
           return true;
         } catch (failure) {
@@ -179,6 +191,24 @@ function SetupWizard({ info, onDone, onAlreadyDone }: {
         <VStack gap={3}>
           <h2 className="setup-heading">Create your admin account</h2>
           <p className="muted">You sign in with this to edit the site. Nobody else can sign up.</p>
+          {options && options.length > 0 && (
+            <RadioGroup label="Existing data found" name="takeover" error={errorFor("takeover")}
+              value={takeover === null ? "fresh" : String(takeover)}
+              onChange={(value) => {
+                const before = options.find((o) => o.id === takeover);
+                const chosen = value === "fresh" ? null : options.find((o) => String(o.id) === value) ?? null;
+                setTakeover(chosen?.id ?? null);
+                // Follow the choice with the name, unless someone typed their own.
+                if (!username.trim() || username.trim() === before?.username) setUsername(chosen?.username ?? "");
+                edited();
+              }}
+              options={[
+                ...options.map((o) => ({ value: String(o.id), label: `Take over ${o.username} (${o.role})`,
+                  description: `You become this account with the name and password below, and keep everything ${o.username} made.` })),
+                { value: "fresh", label: "Start fresh",
+                  description: "A new account. The old accounts stay, disabled. Your site's content stays either way." },
+              ]} />
+          )}
           <Input label="Username" name="username" autoComplete="username" spellCheck={false} required
             value={username} error={errorFor("username")}
             hint="2 to 32 lowercase letters, digits, dots, hyphens or underscores."
@@ -202,7 +232,7 @@ function SetupWizard({ info, onDone, onAlreadyDone }: {
         }
         if (password !== confirm) return stay("The two passwords don't match. Type the same password in both.");
         setUsername(name);
-        return check("admin", { username: name, password }, ["username", "password"]);
+        return check("admin", { username: name, password, takeover }, ["username", "password", "takeover"]);
       },
     },
     {
@@ -250,7 +280,7 @@ function SetupWizard({ info, onDone, onAlreadyDone }: {
     try {
       const user = await api.setupFinish({
         code,
-        admin: { username, password },
+        admin: { username, password, takeover },
         basics: { ...basics, app_name: basics.app_name.trim(), signup_mode: "off" },
         steps: Object.fromEntries(added.map((s) => [s.id, stepValues(s)])),
       });
