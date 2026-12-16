@@ -14,7 +14,7 @@ Changes to Portfolio, newest first.
   found": take over the old admin account, or start fresh.
 - Passwords need 8 characters or more (`[auth] min_password_length`, never below 8); the wizard and the Account
   page show the server's number.
-- Works over plain http on a tailnet (`http://nathan-pc:8190`): a browser write's Origin may match the request's
+- Works over plain http on a tailnet (`http://my-pc:8190`): a browser write's Origin may match the request's
   Host, and the session cookie is Secure only over https. New `allowed_hosts` (empty: any). The setup banner shows
   the host's port in Docker.
 - Fixed: after signing in, the admin said "Signed in as" with no name until you reloaded.
