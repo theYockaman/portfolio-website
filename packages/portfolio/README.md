@@ -18,10 +18,13 @@ The app layer: everything that knows what Portfolio is. Apps in `apps/` only wir
     job), for the audit log.
   - `paging.py` - `paginate`, `Page` and `PAGE_QUERY` (`?limit=&offset=&sort=&q=`): server-side paging, sorting by
     allowed columns only, and literal, case-insensitive search, for any list the web UI's table shows.
-  - `web.py` - `DATABASE`, a session for one request, and `current_app`. Who is calling is decided in
-    `features/users/auth.py`.
+  - `web.py` - `DATABASE`, a session for one request, `current_app`, and `client_key` (the caller's address, for
+    rate limits). Who is calling is decided in `features/users/auth.py`.
+  - `ratelimit.py` - `RateLimit`: at most N hits per key in a sliding window, in memory (the setup wizard and
+    sign-up use it).
   - `cli.py` - the `portfolio` command (`validate`, `config`, `paths`, `db upgrade|current|revision`,
-    `backup now|list|prune|restore`, `users list|create-admin|create|set-password|deactivate`).
+    `backup now|list|prune|restore`, `users list|create-admin|create|reset-password|deactivate`,
+    `setup status|code`).
 - [src/portfolio/features/](src/portfolio/features/README.md) - One folder per domain, found by convention. `notes` is the
   worked example: copy it to start a feature.
 - [src/portfolio/testing.py](src/portfolio/testing.py) - The pytest plugin pytest loads wherever portfolio is installed:

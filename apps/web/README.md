@@ -32,6 +32,7 @@ Hash routes in [src/main.tsx](src/main.tsx), one file each in [src/pages/](src/p
 | `#/files` | Uploaded images and PDFs. |
 | `#/messages` | Contact messages: read, retry delivery, delete. |
 | `#/account` | Change your password. |
+| `#/setup` | The first-run setup wizard ([src/pages/Setup.tsx](src/pages/Setup.tsx)): shown instead of sign-in while no admin exists; `/setup` redirects here. Setup code, admin account, site name and time zone, then a step for each `setup_steps.py` a feature has (the site's GitHub username), drawn from its fields. |
 
 [src/api.ts](src/api.ts) is the only code that talks to the API; it sends `X-Requested-With: portfolio`, which the
 API requires before a cookie may change anything, and signs out on a 401.
@@ -41,7 +42,9 @@ API requires before a cookie may change anything, and signs out on a 401.
 `npm run e2e` builds `dist/`, copies `configs/`, `content/` and `dist/` into a fresh root under `var/e2e/`, makes an
 admin there, loads the starter content (`portfolio site seed`) and starts `portfolio-api` on :8182
 (`E2E_API_PORT` to change it). Chromium then drives the public site and the admin through the real API. Each run
-starts fresh and never touches `var/data/`.
+starts fresh and never touches `var/data/`. The `setup` project gets a second API of its own on :8184
+(`E2E_SETUP_PORT`, root `var/e2e-setup/`) with no admin, and walks the setup wizard with the code that server wrote;
+`E2E_SCREENSHOTS=<folder>` saves a picture of each step (`docs/screenshots/setup-*.png`).
 
 ```sh
 npx playwright test e2e/admin.spec.ts --headed    # one file, with a visible browser

@@ -5,7 +5,7 @@ The Docker image, the Compose stack for running it on your own computer, and [pr
 
 | File | What |
 | --- | --- |
-| [Dockerfile](Dockerfile) | Multi-stage build. `web-build` builds the admin (`apps/web/dist`). `api` (the default target) runs `portfolio-api` on :8099: the public site at `/` and the admin at `/admin/`. `web-dev` runs the Vite dev server on :5180. |
+| [Dockerfile](Dockerfile) | Multi-stage build. `web-build` builds the admin (`apps/web/dist`). `api` (the default target) runs `portfolio-api` on :8099: the public site at `/` and the admin at `/admin/`. `web-dev` runs the Vite dev server on :5220. |
 | [compose.yaml](compose.yaml) | `api` and `worker` (background jobs: notification delivery, the daily backup) always run. `web` (Vite with hot reload) runs only with `--profile dev`, and `db` (Postgres 17) only with `--profile postgres`. |
 | [prod/compose.yaml](prod/compose.yaml), [prod/Caddyfile](prod/Caddyfile), [prod/env.example](prod/env.example) | Production on a VPS: Caddy on :80/:443, the api and the worker, settings in `.env` on the server. `scripts/deploy/deploy.sh` copies them there. |
 | [../.dockerignore](../.dockerignore) | Keeps `.venv`, `node_modules`, `var/`, secrets and tests out of the build. |
@@ -34,17 +34,21 @@ The same steps by hand, from the repository root:
 
 ```sh
 docker compose -f infra/compose.yaml build
-docker compose -f infra/compose.yaml run --rm api python -m portfolio.core.cli users create-admin <you>   # once; see "Security"
 docker compose -f infra/compose.yaml run --rm api python -m portfolio.core.cli site seed   # once: starter content
-docker compose -f infra/compose.yaml up -d                  # http://127.0.0.1:8099 (site), /admin/ (admin)
-docker compose -f infra/compose.yaml --profile dev up -d    # also http://127.0.0.1:5180 (Vite, hot reload)
+docker compose -f infra/compose.yaml up -d                  # http://127.0.0.1:8190 (site), /admin/ (admin)
+docker compose -f infra/compose.yaml exec api python -m portfolio.core.cli setup code   # the setup wizard's code
+docker compose -f infra/compose.yaml --profile dev up -d    # also http://127.0.0.1:5220 (Vite, hot reload)
 docker compose -f infra/compose.yaml logs -f api
 docker compose -f infra/compose.yaml --profile dev down     # add -v to delete the database volume too
 ```
 
-Sign in to the web UI as that admin and add everyone else on the **Users** page. For a terminal or a script, make a
-personal token on the **Account** page: `curl -H "Authorization: Bearer $PORTFOLIO_TOKEN" http://127.0.0.1:8099/health`.
-Locked out? `docker compose -f infra/compose.yaml run --rm api python -m portfolio.core.cli users set-password <you>`.
+Open http://127.0.0.1:8190/setup and make the admin in the setup wizard: it asks for the one-time setup code, which
+the API prints to its log (`docker compose -f infra/compose.yaml logs api`) and keeps in `var/data/setup-code.txt`
+in the volume until the admin exists. Headless, with no browser? `docker compose -f infra/compose.yaml exec api
+python -m portfolio.core.cli users create-admin <you>` makes the admin and locks the wizard. For a terminal or a
+script, make a personal token on the **Account** page:
+`curl -H "Authorization: Bearer $PORTFOLIO_TOKEN" http://127.0.0.1:8190/health`.
+Locked out? `docker compose -f infra/compose.yaml run --rm api python -m portfolio.core.cli users reset-password <you>`.
 
 `infra/.env`, which Compose reads automatically, is the place for settings such as `PORTFOLIO_DB_PASSWORD`. It is
 gitignored and excluded from the image.
@@ -58,7 +62,7 @@ your shell or `infra/.env`:
 | Variable | Default | What |
 | --- | --- | --- |
 | `PORTFOLIO_ENV` | `prod` | Config profile (`configs/<env>/portfolio.toml`). |
-| `PORTFOLIO_API_PORT` / `PORTFOLIO_WEB_PORT` | `8099` / `5180` | Host ports. |
+| `PORTFOLIO_API_PORT` / `PORTFOLIO_WEB_PORT` | `8190` / `5220` | Host ports. |
 | `PORTFOLIO_DATABASE_URL` | empty (SQLite) | The database. See "Postgres" below. |
 | `PORTFOLIO_DB_PASSWORD` | none | The Postgres password, with `--profile postgres`. |
 
@@ -122,9 +126,11 @@ variables in your shell or `infra/.env`; unset means off. See
 
 ## Security
 
-- Inside a container the API must listen on `0.0.0.0`, so it refuses to start until an active admin exists (it
-  logs the `users create-admin` command to run). Every route but `/livez`, `/api/auth/status`, sign-in and the web
-  UI needs a signed-in user.
+- Until an admin exists, the only thing anyone can do is the setup wizard, and it needs the one-time setup code
+  that only the server's log and data folder hold. Its endpoints are rate-limited, it's locked for good once setup
+  finishes (enforced by the API, in one transaction, so two people can't both claim it), and the code is never in
+  an HTTP response. Every route but `/livez`, `/api/auth/status`, sign-in, the setup wizard and the web UI needs a
+  signed-in user.
 - Host ports bind to `127.0.0.1` only. To reach the stack from your own devices, use
   [Tailscale](#run-it-on-a-mac-for-your-tailnet) rather than changing `ports`. To open it to a wider network,
   change the host side of `ports` in `compose.yaml` and put TLS in front of it.
@@ -139,14 +145,14 @@ The ports stay on `127.0.0.1`; Tailscale forwards to them on the Mac itself.
 
 1. **Install** Docker Desktop and the Tailscale app, and sign in to Tailscale. In the tailnet's admin console, turn
    on MagicDNS and HTTPS certificates (DNS page).
-2. **Start the stack** with `./install.sh` from the repository root (see [Run it](#run-it)). It makes the first
-   admin and waits until the app answers on `http://127.0.0.1:8099`. Install new versions later with `./update.sh`.
+2. **Start the stack** with `./install.sh` from the repository root (see [Run it](#run-it)). It waits until the
+   app answers on `http://127.0.0.1:8190`, then prints the setup wizard's address and one-time code. Install new versions later with `./update.sh`.
 
 3. **Serve it on the tailnet.** The Mac app's CLI is inside the app bundle:
 
    ```sh
    alias tailscale=/Applications/Tailscale.app/Contents/MacOS/Tailscale
-   tailscale serve --bg http://127.0.0.1:8099      # https://<mac-name>.<tailnet>.ts.net -> the API and web UI
+   tailscale serve --bg http://127.0.0.1:8190      # https://<mac-name>.<tailnet>.ts.net -> the API and web UI
    tailscale serve status                          # shows the address and "(tailnet only)"
    ```
 

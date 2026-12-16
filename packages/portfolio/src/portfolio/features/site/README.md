@@ -84,4 +84,5 @@ images into an empty site (`--replace` clears every collection and the import re
   `uploads-<time>.tar.gz` in `var/backups`, and `site.github_refresh`, hourly.
 - [linkedin.py](linkedin.py) - The LinkedIn import. [github.py](github.py) - The GitHub cache and its view.
 - [social.py](social.py) - Platforms, icons, embeds, oEmbed. [icons.py](icons.py) - The icons' path data.
+- [setup_steps.py](setup_steps.py) - The setup wizard's optional GitHub step: the username goes on the profile.
 - [templates/](templates/), [static/](static/) - The public pages' HTML, CSS and script.

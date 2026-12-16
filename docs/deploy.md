@@ -99,9 +99,18 @@ It copies the Compose file and the Caddyfile to `/srv/portfolio`, then opens `/s
 in an editor. Set at least `PORTFOLIO_DOMAIN=your-domain` (no `https://`), save and close (in nano: Ctrl+O,
 Enter, Ctrl+X). Contact settings can wait until step 7.
 
-It then builds the image, sends it (a few minutes the first time), asks for an **admin username** and a password
-(twice), loads the starter content and starts everything. Open `https://your-domain`: the first visit can take a
-minute while Caddy gets the certificate. Sign in at `https://your-domain/admin/`.
+It then builds the image, sends it (a few minutes the first time), loads the starter content and starts everything.
+Last, it prints the address of the **setup wizard**, `https://your-domain/setup`, and a one-time **setup code**.
+Open that address right away (the first visit can take a minute while Caddy gets the certificate), type the code,
+and make your admin account: a username and a password you choose there, in the browser. The wizard also asks the
+site's name and time zone, and (optionally) your GitHub username. Finishing signs you in to the admin.
+
+Until you finish, the wizard is open to anyone who has the code, which only the server's log and its data folder
+hold. Once the admin exists the code stops working and the wizard is locked for good. Nobody else can sign up.
+Lost the code? `scripts/deploy/deploy.sh ssh`, then `docker compose logs api` (or
+`docker compose exec api python -m portfolio.core.cli setup code`).
+
+![The setup wizard: the one-time code](screenshots/setup-1-welcome.png)
 
 ## 7. Contact messages
 
@@ -177,8 +186,9 @@ docker compose up -d
 - **Logs:** `scripts/deploy/deploy.sh logs`.
 - **No certificate / browser warning:** the domain's A record must point at the server, and ports 80 and 443 must
   be open (`ufw status`). Caddy retries on its own; `docker compose logs caddy` says why.
-- **The api keeps restarting** and logs `create-admin`: no admin exists yet. Run
-  `docker compose run --rm api python -m portfolio.core.cli users create-admin <you>` in `/srv/portfolio`.
-- **Forgot the admin password:** `docker compose run --rm api python -m portfolio.core.cli users set-password <you>`.
+- **No admin yet, and no browser handy:** `docker compose exec api python -m portfolio.core.cli users create-admin
+  <you>` in `/srv/portfolio` makes one in the terminal and locks the setup wizard.
+- **Forgot the admin password:** `docker compose run --rm api python -m portfolio.core.cli users reset-password <you>`
+  (it also lifts a lockout).
 - **Contact messages not arriving:** the admin's **Messages** page shows each one's status and last error, with a
   **Retry** button.

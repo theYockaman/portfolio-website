@@ -2,7 +2,7 @@
 # Build the portfolio on this computer and run it on your VPS over SSH. Nothing is built on the server and no
 # registry is needed: the image travels over SSH (docker save | docker load). docs/deploy.md explains each step.
 #
-#   scripts/deploy/deploy.sh setup     # first time: copy files, make .env, make the admin, load starter content
+#   scripts/deploy/deploy.sh setup     # first time: copy files, make .env, load starter content, print the setup code
 #   scripts/deploy/deploy.sh deploy    # build, ship and restart (every update after that)
 #   scripts/deploy/deploy.sh backup    # take a backup on the server and download it to var/remote-backups/
 #   scripts/deploy/deploy.sh logs      # follow the server's logs (Ctrl+C to stop)
@@ -55,16 +55,23 @@ case "${1:-}" in
       remote_tty "\${EDITOR:-nano} .env"
     fi
     build_and_ship
-    read -r -p "Admin username for the site's /admin/ page: " admin
-    [ -n "$admin" ] || die "an admin username is required"
-    say "Making the admin (it asks for a password twice)"
-    remote_tty "docker compose run --rm api python -m portfolio.core.cli users create-admin '$admin'"
     say "Loading the starter content (skipped if the site already has content)"
     remote "docker compose run --rm api python -m portfolio.core.cli site seed" || say "Left the existing content alone"
     say "Starting"
-    remote "docker compose up -d"
+    remote "docker compose up -d --wait"
     domain="$(remote "grep '^PORTFOLIO_DOMAIN=' .env | cut -d= -f2")"
-    say "Done. Open https://$domain (the certificate can take a minute the first time) and https://$domain/admin/"
+    # Exit 0 with the code while no admin exists; 1 once setup is done. It's in the api's log too.
+    if code="$(remote "docker compose exec -T api python -m portfolio.core.cli setup code" 2>/dev/null)"; then
+      say "Done. Now open https://$domain/setup and make your admin there (the certificate can take a minute)."
+      echo "    The setup wizard asks for this one-time code:"
+      echo
+      echo "        $code"
+      echo
+      echo "    Do it now: until an admin exists, the wizard is open to anyone who has the code. It stops working"
+      echo "    once you finish. Lost it? scripts/deploy/deploy.sh ssh, then: docker compose logs api"
+    else
+      say "Done. Open https://$domain (the certificate can take a minute the first time) and https://$domain/admin/"
+    fi
     ;;
   deploy)
     copy_files

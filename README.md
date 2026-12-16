@@ -56,13 +56,29 @@ With Python 3.11+, [uv](https://docs.astral.sh/uv/) and Node.js 20+, from the re
 ```sh
 uv run --no-sync python scripts/dev/bootstrap.py --web   # uv sync, npm ci, local config
 npm --prefix apps/web run build                           # the admin UI
-uv run portfolio users create-admin <you>                 # asks for a password
 uv run portfolio site seed                                # starter content
-uv run portfolio-api                                      # http://127.0.0.1:8099 and /admin/
+uv run portfolio-api                                      # http://127.0.0.1:8190 and /admin/
+# Then open http://127.0.0.1:8190/setup: the setup wizard asks for the one-time code the API printed
+# (also: uv run portfolio setup code) and makes the admin. No browser? uv run portfolio users create-admin <you>
 ```
 
 Or in Docker ([infra/](infra/README.md)): `./install.sh` (`.\install.ps1` on Windows), then
 `./compose.sh run --rm api python -m portfolio.core.cli site seed`.
+
+### First run: the setup wizard
+
+A new install has no admin. Open `/setup` (the install and deploy scripts print it): the **setup wizard** asks for
+the one-time setup code the server printed to its log and wrote to `var/data/setup-code.txt` (or run
+`portfolio setup code` there), then your admin account, the site's name and time zone, and optionally your GitHub
+username. Finishing signs you in; the code stops working and the wizard is locked for good. Sign-up stays off: the
+portfolio has one admin. No browser? `portfolio users create-admin <you>` still works, and
+`portfolio users reset-password <you>` if you're locked out. Details:
+[features/setup](packages/portfolio/src/portfolio/features/setup/README.md).
+
+| | |
+| --- | --- |
+| ![Welcome: the one-time setup code](docs/screenshots/setup-1-welcome.png) | ![The admin account, with strength and match hints](docs/screenshots/setup-2-admin.png) |
+| ![Your site: name and time zone](docs/screenshots/setup-3-site.png) | ![The optional GitHub step](docs/screenshots/setup-4-github.png) |
 
 Tests: `uv run python scripts/ci/check.py` runs every check (there is no CI; run it before merging). Browser
 tests: `npm --prefix apps/web run e2e`.

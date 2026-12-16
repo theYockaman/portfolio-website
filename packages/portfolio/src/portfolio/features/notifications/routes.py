@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 
 from portfolio.core.lifecycle import App
 from portfolio.core.web import DATABASE, current_app
-from portfolio.features.notifications.service import Notification, NotificationsService, Preferences
+from portfolio.features.notifications.service import (
+    Notification,
+    NotificationsService,
+    Preferences,
+    settings_for,
+)
 from portfolio.features.users.auth import CURRENT_USER
 from portfolio.features.users.service import User
 
@@ -36,7 +41,7 @@ class PreferencesOut(Preferences):
 
 def service(session: Session = DATABASE, app: App = Depends(current_app)) -> NotificationsService:
     """A NotificationsService on this request's session, with the app's channel settings."""
-    return NotificationsService(session, app.cfg.notifications)
+    return NotificationsService(session, settings_for(session, app.cfg))
 
 
 def with_available(preferences: Preferences, notifications: NotificationsService) -> PreferencesOut:

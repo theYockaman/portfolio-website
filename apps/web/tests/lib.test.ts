@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DATE_PATTERN, bytes, commaList, hasFill, lines, move, plural, route, slugify } from "../src/lib";
+import { DATE_PATTERN, blankValues, bytes, commaList, hasFill, lines, matchHint, move, passwordScore, plural, route, slugify,
+  strengthHint, timeZones } from "../src/lib";
 
 describe("lib", () => {
   it("splits lines and comma lists, dropping blanks", () => {
@@ -47,5 +48,35 @@ describe("lib", () => {
   it("counts nouns", () => {
     expect(plural(1, "change")).toBe("1 change");
     expect(plural(3, "change")).toBe("3 changes");
+  });
+});
+
+describe("setup wizard hints", () => {
+  it("scores length and variety, never below the minimum", () => {
+    expect(passwordScore("short", 12)).toBe(0);
+    expect(passwordScore("abcdefghijkl", 12)).toBe(1);
+    expect(passwordScore("aaaaaaaaaaaaaaaaaaaaaaaa", 12)).toBe(1);
+    expect(passwordScore("correct horse battery staple", 12)).toBe(4);
+  });
+
+  it("says how many characters are missing, then how strong it is", () => {
+    expect(strengthHint("", 12)).toContain("At least 12 characters");
+    expect(strengthHint("abcdefghijk", 12)).toBe("1 more character needed");
+    expect(strengthHint("abc", 12)).toBe("9 more characters needed");
+    expect(strengthHint("correct horse battery staple", 12)).toBe("Strength: Strong");
+  });
+
+  it("says whether the confirmation matches", () => {
+    expect(matchHint("secret words", "")).toEqual({ text: "", ok: false });
+    expect(matchHint("secret words", "secret")).toEqual({ text: "Keep typing…", ok: false });
+    expect(matchHint("secret words", "secret wordz")).toEqual({ text: "Passwords don't match", ok: false });
+    expect(matchHint("secret words", "secret words")).toEqual({ text: "Passwords match", ok: true });
+  });
+
+  it("counts an optional step as skipped only when everything is empty", () => {
+    expect(blankValues({})).toBe(true);
+    expect(blankValues({ username: "  ", notify: false })).toBe(true);
+    expect(blankValues({ username: "octocat" })).toBe(false);
+    expect(timeZones("Mars/Olympus")).toContain("Mars/Olympus");
   });
 });

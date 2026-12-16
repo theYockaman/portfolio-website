@@ -47,6 +47,7 @@ class AuthSettings(BaseModel):
     lockout_attempts: int = Field(default=5, ge=1)       # wrong passwords for one username...
     lockout_minutes: int = Field(default=15, ge=1)       # ...within this window lock it for this long
     secure_cookie: bool | None = None                    # None: Secure when the request came over https
+    min_password_length: int = Field(default=12, ge=8, le=256)  # never below 8
 
 
 class EmailSettings(BaseModel):

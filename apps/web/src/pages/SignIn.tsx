@@ -1,14 +1,14 @@
-/** Sign in with a username and password. When nobody can sign in yet, says how to make the admin on the server. */
+/** Sign in with a username and password. When nobody can sign in yet, points to the setup wizard. */
 import { Alert, Button, Card, Input, VStack } from "@theyockaman/ui";
 import { useEffect, useState, type FormEvent } from "react";
-import { api, type User } from "../api";
+import { api, type AuthStatus, type User } from "../api";
 
 export function SignInPage({ onSignedIn }: { onSignedIn: (user: User) => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<{ users: boolean } | false | null>(null);
+  const [status, setStatus] = useState<AuthStatus | false | null>(null);
 
   useEffect(() => {
     api.status().then(setStatus, () => setStatus(false));
@@ -36,7 +36,9 @@ export function SignInPage({ onSignedIn }: { onSignedIn: (user: User) => void })
             {status === false && <Alert variant="danger">The API didn't answer. Check that it's running.</Alert>}
             {status && !status.users && (
               <Alert variant="info" title="No admin yet">
-                On the server, run <code>portfolio users create-admin &lt;username&gt;</code>.
+                {status.setup
+                  ? <>Make one in the <a href="#/setup">setup wizard</a>.</>
+                  : <>On the server, run <code>portfolio users create-admin &lt;username&gt;</code>.</>}
               </Alert>
             )}
             {error && <Alert variant="danger" role="alert">{error}</Alert>}

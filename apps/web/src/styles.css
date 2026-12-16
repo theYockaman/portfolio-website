@@ -37,3 +37,7 @@ code { font-family: var(--yk-font-mono); font-size: 0.9em; }
 
 .message.read { opacity: 0.85; }
 .message-body { white-space: pre-wrap; margin: 0 0 var(--yk-space-2); }
+
+/* The setup wizard: the sign-in page's layout, a little wider for the stepper. */
+.signin.setup > * { width: min(40rem, 100%); }
+.setup-heading { font-size: var(--yk-text-lg); margin: 0; }

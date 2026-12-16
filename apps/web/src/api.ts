@@ -254,11 +254,71 @@ export interface Lookup {
   embed: string | null;
 }
 
+/** Before anyone signs in: whether anyone can, and whether the setup wizard is open. */
+export interface AuthStatus {
+  users: boolean;
+  setup: boolean;
+  app_name: string;
+  signup: "open" | "invite" | "off";
+  min_password: number;
+}
+
+/** One input of a setup step a feature added (`setup_steps.py`). */
+export interface SetupField {
+  name: string;
+  label: string;
+  kind: "text" | "password" | "url" | "email" | "number" | "select" | "checkbox" | "textarea";
+  required: boolean;
+  help: string;
+  placeholder: string;
+  options: { value: string; label: string }[];
+  default: string | boolean | null;
+  secret: boolean;
+}
+
+export interface SetupStep {
+  id: string;
+  title: string;
+  description: string;
+  optional: boolean;
+  fields: SetupField[];
+}
+
+export interface Basics {
+  app_name: string;
+  timezone: string;
+  signup_mode: "open" | "invite" | "off";
+}
+
+export interface SetupInfo {
+  needed: boolean;
+  min_password?: number;
+  defaults?: Basics;
+  signup_modes?: string[];
+  steps?: SetupStep[];
+}
+
+export interface StepResult {
+  ok: boolean;
+  message: string;
+  field: string | null;
+}
+
+export type StepValues = Record<string, string | number | boolean>;
+
 export const api = {
-  status: () => request<{ users: boolean }>("/api/auth/status"),
+  status: () => request<AuthStatus>("/api/auth/status"),
   me: () => request<User>("/api/auth/me"),
   login: (username: string, password: string) =>
-    request<User>("/api/auth/login", { method: "POST", body: { username, password } }),
+    request<{ user: User }>("/api/auth/login", { method: "POST", body: { username, password } }).then((r) => r.user),
+
+  setup: () => request<SetupInfo>("/api/setup"),
+  setupCode: (code: string) => request<null>("/api/setup/code", { method: "POST", body: { code } }),
+  setupCheck: (step: string, code: string, values: StepValues) =>
+    request<StepResult>(`/api/setup/steps/${encodeURIComponent(step)}`, { method: "POST", body: { code, values } }),
+  setupFinish: (body: { code: string; admin: { username: string; password: string }; basics: Basics;
+    steps: Record<string, StepValues | null> }) =>
+    request<{ user: User }>("/api/setup", { method: "POST", body }).then((r) => r.user),
   logout: () => request<null>("/api/auth/logout", { method: "POST" }),
   changePassword: (current: string, next: string) =>
     request<null>("/api/auth/password", { method: "POST", body: { current, new: next } }),

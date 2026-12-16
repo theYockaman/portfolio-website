@@ -21,7 +21,8 @@ from portfolio.core.config import AppConfig, get_config
 from portfolio.core.db import ping
 from portfolio.core.lifecycle import shutdown, startup
 from portfolio.core.web import current_app
-from portfolio.features.users.auth import CSRF_HEADER, CURRENT_USER, check_exposure
+from portfolio.features.setup.service import prepare as prepare_setup
+from portfolio.features.users.auth import CSRF_HEADER, CURRENT_USER
 
 
 def create_app(cfg: AppConfig | None = None) -> FastAPI:
@@ -32,11 +33,8 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         """Start the app on boot and close it on shutdown."""
         app.state.app = await startup(cfg)
-        try:
-            check_exposure(app.state.app)
-        except RuntimeError:
-            await shutdown(app.state.app)
-            raise
+        with app.state.app.session() as session:
+            prepare_setup(session, app.state.app.cfg)  # no admin yet: print the one-time setup code
         try:
             yield
         finally:

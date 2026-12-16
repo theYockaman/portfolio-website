@@ -19,6 +19,7 @@ import { ImportPage } from "./pages/Import";
 import { MessagesPage } from "./pages/Messages";
 import { OverviewPage } from "./pages/Overview";
 import { ProfilePage } from "./pages/Profile";
+import { SetupPage } from "./pages/Setup";
 import { SignInPage } from "./pages/SignIn";
 
 function useHash(): string[] {
@@ -129,12 +130,26 @@ function Admin({ user, onSignOut }: { user: User; onSignOut: () => void }) {
 function App() {
   // undefined while checking, null when signed out.
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  // Whether the setup wizard is open (no admin yet); undefined while checking.
+  const [setup, setSetup] = useState<boolean | undefined>(undefined);
+  const parts = useHash();
   useEffect(() => {
     api.me().then(setUser, () => setUser(null));
+    api.status().then((s) => setSetup(s.setup), () => setSetup(false));
     return onSignedOut(() => setUser(null));
   }, []);
-  if (user === undefined) {
+  if (user === undefined || (user === null && setup === undefined)) {
     return <div className="center"><Spinner label="Loading" /></div>;
+  }
+  if (user === null && (setup || parts[0] === "setup")) {
+    const leave = () => {
+      setSetup(false);
+      window.location.hash = "#/";
+    };
+    return <SetupPage onAlreadyDone={leave} onDone={(admin) => {
+      leave();
+      setUser(admin);
+    }} />;
   }
   if (user === null) {
     return <SignInPage onSignedIn={setUser} />;

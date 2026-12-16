@@ -1,8 +1,9 @@
 """install, update and compose (.sh, and .ps1 for Windows) call Docker in the right order and stop safely.
 
-A fake ``docker`` records each call and answers ``db current`` and ``users list`` from environment variables, so
+A fake ``docker`` records each call and answers ``db current`` and ``setup code`` from environment variables, so
 these tests need no Docker. They check the promises the scripts make: a backup before anything can migrate, no
-second admin, no infra/.env overwritten, and the old version back up when an update's backup or migration fails.
+question asked (the first admin is made in the browser, with the setup code install prints), no infra/.env
+overwritten, and the old version back up when an update's backup or migration fails.
 Every test runs both flavours with the same expectations; the PowerShell ones need ``pwsh`` and skip without it.
 """
 
@@ -32,12 +33,10 @@ echo "$*" >> "$FAKE_LOG"
 case " $* " in *"$FAKE_FAIL"*) [ -n "$FAKE_FAIL" ] && exit 1 ;; esac
 case "$*" in
   *"db current"*) echo "database at ${FAKE_REVISION:-None}, latest is 0004" ;;
-  *"users list"*) printf "%b" "${FAKE_USERS:-}" ;;
+  *"setup code"*) [ -n "$FAKE_SETUP_DONE" ] && { echo "setup is done"; exit 1; }; echo "ABCD-EFGH-JKLM" ;;
 esac
 exit 0
 """
-
-ADMIN = "   1  ada                              admin\\n"
 
 
 @pytest.fixture
@@ -132,64 +131,49 @@ def test_compose_adds_the_postgres_profile_from_infra_env(repo: Path, flavour: s
     assert run(repo, flavour, "compose", "ps")[2] == ["ps"]
 
 
-def test_install_on_a_new_computer_makes_the_admin_and_starts(repo: Path, flavour: str) -> None:
-    """No database yet: no backup, the admin it asks for, then start and wait."""
-    code, out, calls = run(repo, flavour, "install", stdin="ada\n")
+def test_install_on_a_new_computer_starts_and_prints_the_setup_code(repo: Path, flavour: str) -> None:
+    """No database yet: no backup, no question, start and wait, then the setup address and its one-time code."""
+    code, out, calls = run(repo, flavour, "install")
     assert code == 0, out
     assert steps(calls) == [
         "build",
         "run --rm -T db current",
-        "run --rm -T users list",
-        "run --rm users create-admin ada",
         "up -d --wait",
     ]
-    assert "http://127.0.0.1:8190" in out
+    assert "exec -T api python -m portfolio.core.cli setup code" in calls
+    assert "http://127.0.0.1:8190/setup" in out
+    assert "ABCD-EFGH-JKLM" in out
+    assert "logs api" in out
     assert not (repo / "infra" / ".env").exists()
 
 
+def test_install_never_asks_for_an_admin(repo: Path, flavour: str) -> None:
+    """Nothing is read from the terminal: typing early can't go astray, and nothing makes an admin."""
+    code, out, calls = run(repo, flavour, "install", stdin="ada\nsome password\nsome password\n")
+    assert code == 0, out
+    assert not any("create-admin" in c or "users" in c for c in calls)
+    assert "Username" not in out and "password" not in out.lower()
+
+
 def test_install_again_backs_up_before_anything_can_migrate(repo: Path, flavour: str) -> None:
-    """With a database, the backup comes before `users list` (which migrates), and no second admin is made."""
-    code, out, calls = run(repo, flavour, "install", FAKE_REVISION="0004", FAKE_USERS=ADMIN)
+    """With a database, the backup comes before `up` (which migrates); once set up, install says to sign in."""
+    code, out, calls = run(repo, flavour, "install", FAKE_REVISION="0004", FAKE_SETUP_DONE="1")
     assert code == 0, out
     assert steps(calls) == [
         "build",
         "run --rm -T db current",
         "run --rm -T backup now --label pre-install",
-        "run --rm -T users list",
         "up -d --wait",
     ]
-    assert "An admin already exists." in out
-
-
-def test_install_makes_an_admin_when_the_only_one_is_deactivated(repo: Path, flavour: str) -> None:
-    """A deactivated admin can't sign in, so it doesn't count."""
-    users = "   1  ada                              admin  (deactivated)\\n"
-    code, out, calls = run(repo, flavour, "install", stdin="bea\n", FAKE_REVISION="0004", FAKE_USERS=users)
-    assert code == 0, out
-    assert "run --rm users create-admin bea" in steps(calls)
-
-
-def test_install_stops_without_a_username(repo: Path, flavour: str) -> None:
-    """Nothing starts when no name is typed (the API would refuse to start without an admin anyway)."""
-    code, out, calls = run(repo, flavour, "install", stdin="\n")
-    assert code == 1
-    assert "No username given" in out
-    assert not any("create-admin" in c or c.startswith("up") for c in steps(calls))
-
-
-def test_install_stops_when_the_admin_is_refused(repo: Path, flavour: str) -> None:
-    """A refused name or password stops the install before starting, with what to do next."""
-    code, out, calls = run(repo, flavour, "install", stdin="ada\n", FAKE_FAIL="create-admin")
-    assert code == 1
-    assert "No admin was made" in out
-    assert not any(c.startswith("up") for c in steps(calls))
+    assert "sign in as the admin" in out
+    assert "/setup" not in out
 
 
 def test_install_postgres_writes_a_private_random_password(repo: Path, flavour: str) -> None:
     """--postgres on a new computer: a 64-hex password in infra/.env (mode 600), used by the URL and the profile."""
     env_file = repo / "infra" / ".env"
     env_file.write_text("PORTFOLIO_API_PORT=8100")  # no newline at the end: the new lines must not join it
-    code, out, calls = run(repo, flavour, "install", "--postgres", stdin="ada\n")
+    code, out, calls = run(repo, flavour, "install", "--postgres")
     assert code == 0, out
     lines = env_file.read_text().splitlines()
     assert lines[0] == "PORTFOLIO_API_PORT=8100"
@@ -204,7 +188,7 @@ def test_install_postgres_writes_a_private_random_password(repo: Path, flavour: 
 
 def test_install_postgres_never_leaves_sqlite_data_behind(repo: Path, flavour: str) -> None:
     """With a SQLite database already there, --postgres refuses and writes nothing."""
-    code, out, calls = run(repo, flavour, "install", "--postgres", FAKE_REVISION="0004", FAKE_USERS=ADMIN)
+    code, out, calls = run(repo, flavour, "install", "--postgres", FAKE_REVISION="0004")
     assert code == 1
     assert "leave its data behind" in out
     assert not (repo / "infra" / ".env").exists()

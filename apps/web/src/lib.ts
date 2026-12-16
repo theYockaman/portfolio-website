@@ -116,3 +116,47 @@ export const KIND_LABELS: Record<Project["kind"], string> = {
   engineering: "Engineering",
   other: "Other",
 };
+
+/** Hints while choosing a password. Only hints: the server's `[auth] min_password_length` is what counts. */
+export type Strength = 0 | 1 | 2 | 3 | 4;
+export const STRENGTH_LABELS: Record<Strength, string> = { 0: "Too short", 1: "Weak", 2: "Fair", 3: "Good", 4: "Strong" };
+
+/** 0 (shorter than `min`) to 4, from length and how many kinds of character it uses. */
+export function passwordScore(password: string, min: number): Strength {
+  if (password.length < min) return 0;
+  const kinds = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter((kind) => kind.test(password)).length;
+  let score = 1;
+  if (password.length >= min + 4) score++;
+  if (kinds >= 3 || password.length >= min + 8) score++;
+  if (password.length >= 20 && kinds >= 2) score++;
+  if (/^(.)\1+$/.test(password)) score = 1; // one character repeated is never strong
+  return Math.min(score, 4) as Strength;
+}
+
+/** What to say under the password: how many more characters, or how strong it is. */
+export function strengthHint(password: string, min: number): string {
+  if (password.length === 0) return `At least ${min} characters. A few unrelated words work well.`;
+  if (password.length < min) return `${plural(min - password.length, "more character")} needed`;
+  return `Strength: ${STRENGTH_LABELS[passwordScore(password, min)]}`;
+}
+
+/** What to say under the confirmation: nothing until typed, then whether it matches. */
+export function matchHint(password: string, confirm: string): { text: string; ok: boolean } {
+  if (confirm.length === 0) return { text: "", ok: false };
+  if (password === confirm) return { text: "Passwords match", ok: true };
+  if (password.startsWith(confirm)) return { text: "Keep typing…", ok: false };
+  return { text: "Passwords don't match", ok: false };
+}
+
+/** Every IANA time zone this browser knows, with the ones in `must` included, sorted. */
+export function timeZones(...must: string[]): string[] {
+  const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };
+  const known = intl.supportedValuesOf?.("timeZone") ?? [];
+  return [...new Set([...known, ...must.filter(Boolean)])].sort();
+}
+
+/** Whether a setup step's values are all empty, so an optional step counts as skipped. */
+export function blankValues(values: Record<string, unknown>): boolean {
+  return Object.values(values).every((value) => value === undefined || value === false
+    || (typeof value === "string" && value.trim() === ""));
+}

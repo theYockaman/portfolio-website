@@ -4,6 +4,12 @@ Changes to Portfolio, newest first.
 
 ## Unreleased
 
+- First-run setup wizard (from AppTemplate's, not yet released there): a new install prints a one-time setup code
+  and `/setup` makes the admin in the browser (admin account, site name and time zone, an optional GitHub
+  username), then signs you in and locks for good. `install.sh`, `install.ps1` and `deploy.sh setup` no longer ask
+  for an admin; they print the `/setup` address and the code. Sign-up is off. New CLI: `portfolio setup
+  status|code` and `portfolio users reset-password`; `create-admin` still works and locks the wizard.
+- Fixed: after signing in, the admin said "Signed in as" with no name until you reloaded.
 - Rebuilt the site on AppTemplate 0.2.0 (see `TEMPLATE_VERSION`), replacing the Flask app.
 - Public pages, server-rendered: first screen with résumé and contact, featured work (problem, what I built,
   result), experience timeline, grouped skills, all projects, a blog hidden until it has posts, project pages,

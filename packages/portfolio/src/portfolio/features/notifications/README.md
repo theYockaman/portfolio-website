@@ -26,7 +26,8 @@ notices.notify(notices.others(user.id), "task.assigned", f"{user.username} assig
                link=f"#/tasks/{task.id}")
 ```
 
-`link` is a web UI hash route; with `[notifications] public_url` set, email and push link to it in full.
+`link` is a web UI hash route; with `[notifications] public_url` set,
+email and push link to it in full.
 
 ## Channels
 
