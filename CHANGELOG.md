@@ -4,6 +4,8 @@ Changes to Portfolio, newest first.
 
 ## Unreleased
 
+- MCP tools: AI clients such as Winston can see what's left to fill in, read the site's items and contact messages, mark messages read, retry delivery and save blog drafts. Admins only; off until `PORTFOLIO_MCP__ENABLED=true`; tokens per client with `portfolio mcp create`.
+- The real utilities-kit (a vendored wheel) replaces the stand-in in `packages/utilities-kit`.
 - First-run setup wizard (from AppTemplate's, not yet released there): a new install prints a one-time setup code
   and `/setup` makes the admin in the browser (admin account, site name and time zone, an optional GitHub
   username), then signs you in and locks for good. `install.sh`, `install.ps1` and `deploy.sh setup` no longer ask

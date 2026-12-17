@@ -35,7 +35,7 @@ WORKDIR /app
 # Third-party dependencies first, so source edits don't reinstall them. uv needs every workspace
 # member's pyproject.toml to read the lock; keep this list in step with the root pyproject.toml.
 COPY pyproject.toml uv.lock ./
-COPY packages/utilities-kit/pyproject.toml packages/utilities-kit/
+COPY vendor vendor
 COPY packages/portfolio/pyproject.toml packages/portfolio/
 COPY apps/api/pyproject.toml apps/api/
 COPY apps/cli/pyproject.toml apps/cli/

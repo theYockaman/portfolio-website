@@ -104,6 +104,34 @@ daily backups of the database and uploads.
 - [docs/](docs/deploy.md) - The deploy guide and the README's screenshots.
 - [var/](var/README.md) - Gitignored runtime output: database, uploads, backups, logs.
 
+## MCP tools
+
+AI clients such as Winston, Workbench or Claude Desktop can use the app through
+[MCP](https://modelcontextprotocol.io). It is off until you switch it on, and every client signs in with its own token.
+
+| Tool | What it does | Asks first |
+| --- | --- | --- |
+| `get_site_checklist` | What is still missing or marked "fill" before the site is ready | no |
+| `list_site_items`, `get_site_item` | Projects, jobs, education, certifications, skills, media or posts | no |
+| `list_contact_messages` | Contact-form messages and whether each was delivered | no |
+| `save_post_draft` | Save a blog post as a hidden draft (you publish it in the admin) | yes |
+| `mark_message_read`, `retry_message` | Mark a message read or unread, or try delivering it again | yes |
+
+1. Switch it on: put `PORTFOLIO_MCP__ENABLED=true` in `infra/.env`, then run `./compose.sh up -d`.
+2. Make a token for one client:
+   `./compose.sh exec api python -m portfolio.core.cli mcp create Winston --user <you>`, as an admin: the tools are the admin pages'. It is shown once, acts as that
+   user, and only reads. Add `--write` for a client that asks you before it changes anything.
+3. Give the client the address `http://127.0.0.1:8190/mcp` and the header `Authorization: Bearer <token>`.
+
+`mcp list` shows the tokens and `mcp revoke <id>` stops one at once. Only their hashes are stored, in
+`var/data/mcp-tokens.json`. An MCP token doesn't open the REST API, and an API token doesn't open `/mcp`. Calls are
+logged without their contents, and changes are in the audit log. A client that starts programs itself can run
+`portfolio mcp stdio` with the token in `PORTFOLIO_MCP_TOKEN`.
+
+To add tools, list them as `TOOLS` in a feature's `tools.py`
+([site](packages/portfolio/src/portfolio/features/site/tools.py) is the example). Check a running app with tool-kit's
+`toolkit mcp-check http://127.0.0.1:8190/mcp`.
+
 ## Versions
 
 [TEMPLATE_VERSION](TEMPLATE_VERSION) records the AppTemplate version this started from;

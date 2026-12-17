@@ -6,6 +6,7 @@ Each feature may provide any of:
 - ``service.py`` - the logic, taking a database session (no FastAPI here, so routes and jobs share it).
 - ``routes.py`` - a FastAPI ``router`` (or ``routers``), mounted by ``apps/api``.
 - ``jobs.py`` - ``register(app)``, adding handlers to ``app.jobs`` for the worker.
+- ``tools.py`` - ``TOOLS`` for AI clients, served at ``/mcp`` by ``portfolio.core.mcp``.
 
 Adding a feature never means editing a central file: the database, the API and the worker find it here. A new
 table also needs a migration (``portfolio db revision``).

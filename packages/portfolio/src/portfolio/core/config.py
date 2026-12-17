@@ -22,9 +22,9 @@ from portfolio.core.paths import Paths, find_root
 NAME = "portfolio"
 PREFIX = "PORTFOLIO_"
 # Variables that steer loading (or the bot runner) rather than being settings themselves.
-# URL and TOKEN belong to portfolio-cli (apps/cli), TEST_DATABASE_URL to the test plugin (portfolio.testing).
+# URL and TOKEN belong to portfolio-cli (apps/cli), MCP_TOKEN to `portfolio mcp stdio`, TEST_DATABASE_URL to the test plugin (portfolio.testing).
 RESERVED = frozenset({"ROOT", "ENV", "USE_LOCAL_CONFIG", "PROJECT_ROOT", "BOT_RUN_DIR", "TEST_DATABASE_URL",
-                      "URL", "TOKEN"})
+                      "URL", "TOKEN", "MCP_TOKEN"})
 REMOVED = {"api_key": "the shared api_key is gone: sign in as a user (portfolio users create-admin makes the first one), "
                       "and use a personal API token for scripts and portfolio-cli"}
 
@@ -141,6 +141,15 @@ class ContactSettings(BaseModel):
     max_length: int = Field(default=5000, ge=100)           # characters in one message
 
 
+class McpSettings(BaseModel):
+    """``[mcp]``: the app's tools for AI clients at ``/mcp``. Off until switched on; clients always sign in."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    allowed_origins: list[str] = []   # web pages that may call /mcp, e.g. "https://chat.example.com"; none by default
+
+
 class AppConfig(BaseModel):
     """Every setting the app reads."""
 
@@ -167,6 +176,7 @@ class AppConfig(BaseModel):
     backups: BackupSettings = BackupSettings()
     auth: AuthSettings = AuthSettings()
     notifications: NotificationSettings = NotificationSettings()
+    mcp: McpSettings = McpSettings()
     site: SiteSettings = SiteSettings()
     contact: ContactSettings = ContactSettings()
     github: GitHubSettings = GitHubSettings()

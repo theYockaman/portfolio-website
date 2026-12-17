@@ -7,6 +7,7 @@ import argparse
 import asyncio
 import getpass
 import json
+import os
 import sys
 import tomllib
 from pathlib import Path
@@ -32,7 +33,7 @@ def validate() -> int:
     tables = 0
     try:
         tables = database.load_models()
-        for kind in ("routes", "jobs"):
+        for kind in ("routes", "jobs", "tools"):
             feature_modules(kind)  # import errors in any feature surface here
     except Exception as exc:  # noqa: BLE001
         problems.append(f"features: {exc}")
@@ -218,6 +219,35 @@ def setup_command(cfg: AppConfig, args: argparse.Namespace) -> int:
         asyncio.run(shutdown(app))
 
 
+def mcp_command(cfg: AppConfig, rest: list[str]) -> int:
+    """``portfolio mcp create NAME --user U [--write]``, ``list`` and ``revoke ID`` (the tokens AI clients sign in with), or
+    ``stdio``: serve one client that starts this command, signed in with ``PORTFOLIO_MCP_TOKEN``."""
+    from tool_kit.mcp.server.tokens import tokens_command
+
+    from portfolio.core.lifecycle import shutdown, startup
+    from portfolio.core.mcp import make_mcp, token_store
+    from portfolio.features.users.service import UsersService
+
+    app = asyncio.run(startup(cfg))
+
+    def user_id(username: str) -> int | None:
+        """The id of the active user with this name."""
+        with app.session() as session:
+            user = UsersService(session).by_username(username)
+        return user.id if user and user.active else None
+
+    try:
+        if rest == ["stdio"]:
+            make_mcp(cfg, lambda: app).serve_stdio(os.environ.get("PORTFOLIO_MCP_TOKEN"))
+            return 0
+        code = tokens_command(token_store(cfg, lambda: app), rest, prog="portfolio mcp", user_id=user_id)
+        if code == 0 and rest[0] == "create" and not cfg.mcp.enabled:
+            print("MCP is off: set PORTFOLIO_MCP__ENABLED=true and restart the API to switch it on.")
+        return code
+    finally:
+        asyncio.run(shutdown(app))
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and run a subcommand."""
     parser = argparse.ArgumentParser(prog="portfolio", description=__doc__)
@@ -267,6 +297,8 @@ def main(argv: list[str] | None = None) -> int:
     reset = setup.add_parser("reset", help="Open the wizard again: disable every account, keep all data")
     reset.add_argument("--keep-data", action="store_true", required=True,
                        help="Required: content stays; accounts are disabled, never deleted")
+    mcp = commands.add_parser("mcp", help="Tokens for AI clients: create, list, revoke; or stdio", add_help=False)
+    mcp.add_argument("rest", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     if args.command == "validate":
         return validate()
@@ -281,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
         return site_command(cfg, args)
     if args.command == "setup":
         return setup_command(cfg, args)
+    if args.command == "mcp":
+        return mcp_command(cfg, args.rest)
     if args.command == "config":
         print(json.dumps(cfg.public(), indent=2))
     else:

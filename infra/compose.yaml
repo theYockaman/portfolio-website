@@ -18,6 +18,8 @@ name: portfolio
 # your shell or infra/.env (gitignored), never from this file.
 x-app-environment: &app-environment
   PORTFOLIO_ENV: ${PORTFOLIO_ENV:-prod}
+  # The app's tools for AI clients at /mcp (README.md, "MCP tools"). Clients sign in with their own token.
+  PORTFOLIO_MCP__ENABLED: ${PORTFOLIO_MCP__ENABLED:-false}
   # Empty means SQLite in the portfolio-var volume. With --profile postgres:
   # postgresql+psycopg://portfolio:<PORTFOLIO_DB_PASSWORD>@db:5432/portfolio
   PORTFOLIO_DATABASE_URL: ${PORTFOLIO_DATABASE_URL:-}
