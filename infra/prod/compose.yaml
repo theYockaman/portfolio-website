@@ -1,0 +1,71 @@
+# The portfolio on a VPS: Caddy (HTTPS) in front of the api and the worker. scripts/deploy/deploy.sh copies this
+# folder to the server (default /srv/portfolio) and loads the image you built; nothing is built on the server.
+# Settings and secrets live in .env next to this file on the server (start from env.example), never in git.
+#
+#   docker compose run --rm api python -m portfolio.core.cli users create-admin <you>   # once, before the first up
+#   docker compose run --rm api python -m portfolio.core.cli site seed                  # once: starter content
+#   docker compose up -d
+#
+# Only Caddy publishes ports (80 and 443). The api is reachable only through it.
+name: portfolio
+
+x-app-environment: &app-environment
+  PORTFOLIO_ENV: prod
+  PORTFOLIO_SITE__PUBLIC_URL: https://${PORTFOLIO_DOMAIN:?set PORTFOLIO_DOMAIN in .env}
+  PORTFOLIO_NOTIFICATIONS__PUBLIC_URL: https://${PORTFOLIO_DOMAIN}
+  # Caddy is the only way in, so the address it forwards is the visitor's (the contact form's rate limit).
+  PORTFOLIO_CONTACT__TRUST_FORWARDED_FOR: "true"
+  # Contact messages: the notifications-kit webhook first, email when it fails. Empty means off.
+  PORTFOLIO_CONTACT__WEBHOOK_URL: ${PORTFOLIO_CONTACT__WEBHOOK_URL:-}
+  PORTFOLIO_CONTACT__WEBHOOK_TOKEN: ${PORTFOLIO_CONTACT__WEBHOOK_TOKEN:-}
+  PORTFOLIO_CONTACT__EMAIL_TO: ${PORTFOLIO_CONTACT__EMAIL_TO:-}
+  PORTFOLIO_GITHUB__TOKEN: ${PORTFOLIO_GITHUB__TOKEN:-}
+  PORTFOLIO_NOTIFICATIONS__EMAIL__HOST: ${PORTFOLIO_NOTIFICATIONS__EMAIL__HOST:-}
+  PORTFOLIO_NOTIFICATIONS__EMAIL__PORT: ${PORTFOLIO_NOTIFICATIONS__EMAIL__PORT:-587}
+  PORTFOLIO_NOTIFICATIONS__EMAIL__USERNAME: ${PORTFOLIO_NOTIFICATIONS__EMAIL__USERNAME:-}
+  PORTFOLIO_NOTIFICATIONS__EMAIL__PASSWORD: ${PORTFOLIO_NOTIFICATIONS__EMAIL__PASSWORD:-}
+  PORTFOLIO_NOTIFICATIONS__EMAIL__FROM_ADDRESS: ${PORTFOLIO_NOTIFICATIONS__EMAIL__FROM_ADDRESS:-}
+
+services:
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      PORTFOLIO_DOMAIN: ${PORTFOLIO_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data          # certificates: keep this volume, or Let's Encrypt rate limits may bite
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    image: portfolio-api:${PORTFOLIO_VERSION:-latest}
+    environment: *app-environment
+    volumes:
+      - portfolio-var:/app/var    # database, uploads, backups, logs
+    restart: unless-stopped
+
+  # Background jobs: contact message delivery every minute, the daily database backup and uploads archive.
+  worker:
+    image: portfolio-api:${PORTFOLIO_VERSION:-latest}
+    command: ["python", "apps/worker/main.py"]
+    environment: *app-environment
+    volumes:
+      - portfolio-var:/app/var
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+volumes:
+  portfolio-var:
+  caddy-data:
+  caddy-config:

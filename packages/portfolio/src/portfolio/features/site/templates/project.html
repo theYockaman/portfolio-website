@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import shot, tags, project_links %}
+{% block main %}
+  <article class="section case" aria-labelledby="case-title">
+    <p class="crumbs"><a href="/#work">← All work</a> · {{ kind_title(project.kind) }}</p>
+    <h1 id="case-title" class="case-title">{{ project.title }}</h1>
+    {% if project.summary %}<p class="lead">{{ project.summary | md_inline }}</p>{% endif %}
+    {{ tags(project.tech) }}
+    {{ project_links(project, detail=False) }}
+
+    {% if project.images %}
+    <figure class="hero-shot">{{ shot(project.images[0], "eager", "(min-width: 1024px) 760px, 100vw") }}
+      {% if project.images[0].alt %}<figcaption>{{ project.images[0].alt }}</figcaption>{% endif %}
+    </figure>
+    {% endif %}
+
+    {% if project.problem %}<section class="prose" aria-labelledby="h-problem"><h2 id="h-problem">The problem</h2>{{ project.problem | md(2) }}</section>{% endif %}
+    {% if project.built %}<section class="prose" aria-labelledby="h-built"><h2 id="h-built">What I built</h2>{{ project.built | md(2) }}</section>{% endif %}
+    {% if project.result %}<section class="prose" aria-labelledby="h-result"><h2 id="h-result">The result</h2>{{ project.result | md(2) }}</section>{% endif %}
+
+    {% if project.images | length > 1 %}
+    <section aria-labelledby="h-shots">
+      <h2 id="h-shots">Screenshots</h2>
+      <div class="gallery">
+        {% for image in project.images[1:] %}
+        <figure>{{ shot(image) }}{% if image.alt %}<figcaption>{{ image.alt }}</figcaption>{% endif %}</figure>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+    <p class="next"><a class="button" href="/#contact">Talk to me about this</a></p>
+  </article>
+{% endblock %}

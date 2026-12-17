@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block main %}
+  <article class="section case" aria-labelledby="post-title">
+    <p class="crumbs"><a href="/blog">← Writing</a></p>
+    <h1 id="post-title" class="case-title">{{ post.title }}</h1>
+    {% if post.published_at %}<p class="where"><time datetime="{{ post.published_at }}">{{ post.published_at[:10] }}</time></p>{% endif %}
+    <div class="prose">{{ post.body | md }}</div>
+  </article>
+{% endblock %}

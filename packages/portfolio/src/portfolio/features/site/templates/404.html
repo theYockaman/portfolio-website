@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block main %}
+  <section class="section" aria-labelledby="nf-title">
+    <h1 id="nf-title" class="case-title">Not found</h1>
+    <p class="lead">{{ message or "There's nothing at this address." }}</p>
+    <p><a class="button" href="/">Back to the home page</a></p>
+  </section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block main %}
+  <section class="section" aria-labelledby="blog-title">
+    <h1 id="blog-title" class="case-title">Writing</h1>
+    <ul class="project-list">
+      {% for post in content.posts %}
+      <li>
+        <h2><a href="/blog/{{ post.slug }}">{{ post.title }}</a></h2>
+        {% if post.published_at %}<p class="where"><time datetime="{{ post.published_at }}">{{ post.published_at[:10] }}</time></p>{% endif %}
+        {% if post.summary %}<p>{{ post.summary }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

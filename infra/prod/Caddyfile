@@ -1,0 +1,25 @@
+# Caddy in front of the portfolio on a VPS: HTTPS certificates from Let's Encrypt, renewed on its own, and
+# compression and security headers for every answer. PORTFOLIO_DOMAIN comes from .env next to compose.yaml.
+# docs/deploy.md walks through the setup.
+
+{$PORTFOLIO_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+		-Server
+	}
+
+	# Caddy sets X-Forwarded-For to the visitor's address; the contact form's rate limit reads it
+	# (PORTFOLIO_CONTACT__TRUST_FORWARDED_FOR in compose.yaml).
+	reverse_proxy api:8099
+}
+
+# www.<domain> goes to the bare domain.
+www.{$PORTFOLIO_DOMAIN} {
+	redir https://{$PORTFOLIO_DOMAIN}{uri} permanent
+}

@@ -1,0 +1,8 @@
+# Shared non-secret defaults. Profiles, configs/local/portfolio.toml and PORTFOLIO_* override these.
+app_name = "Portfolio"
+api_host = "127.0.0.1"
+api_port = 8190
+cors_origins = []
+allowed_hosts = []   # empty: any host name (see AppConfig); localhost always works
+log_level = "INFO"
+timezone = "America/Chicago"

@@ -1,0 +1,2 @@
+# Production overrides. Pick it with PORTFOLIO_ENV=prod or env = "prod" in configs/local/portfolio.toml.
+log_level = "INFO"

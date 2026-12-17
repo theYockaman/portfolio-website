@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card, tags %}
+{% block main %}
+  {% if profile.about %}
+  <section id="about" class="section" aria-labelledby="about-title">
+    <h2 id="about-title" class="section-title">About</h2>
+    <div class="prose">{{ profile.about | md }}</div>
+  </section>
+  {% endif %}
+
+  <section id="work" class="section" aria-labelledby="work-title">
+    <h2 id="work-title" class="visually-hidden">Selected work</h2>
+    {% for kind, projects in sections %}
+    {% set outer_first = loop.first %}
+    <div class="group" id="work-{{ kind | replace('_', '-') }}">
+      <h2 class="section-title">{{ kind_title(kind) }}</h2>
+      <div class="cards">
+        {% for project in projects %}{{ card(project, first=outer_first and loop.first) }}{% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  {% if content.experience %}
+  <section id="experience" class="section" aria-labelledby="experience-title">
+    <h2 id="experience-title" class="section-title">Experience</h2>
+    <ol class="timeline">
+      {% for job in content.experience %}
+      <li class="job">
+        <p class="when">{% if job.start %}<time datetime="{{ job.start }}">{{ job.start | month }}</time> – {% if job.end %}<time datetime="{{ job.end }}">{{ job.end | month }}</time>{% else %}Present{% endif %}{% else %}<mark class="fill" title="Placeholder: fill this in">dates</mark>{% endif %}</p>
+        <div>
+          <h3>{{ job.role | md_inline }} <span class="at">· {{ job.company | md_inline }}</span></h3>
+          {% if job.location %}<p class="where">{{ job.location }}</p>{% endif %}
+          {% if job.summary %}<p>{{ job.summary | md_inline }}</p>{% endif %}
+          {% if job.wins %}
+          <ul class="wins">{% for win in job.wins %}<li>{{ win | md_inline }}</li>{% endfor %}</ul>
+          {% endif %}
+          {{ tags(job.tech, "Tools") }}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    <p><a class="more" href="/resume">Full résumé (PDF) →</a></p>
+  </section>
+  {% endif %}
+
+  {% if content.education or content.certifications %}
+  <section id="education" class="section" aria-labelledby="education-title">
+    <h2 id="education-title" class="section-title">Education{% if content.certifications %} and certifications{% endif %}</h2>
+    {% if content.education %}
+    <ul class="entries">
+      {% for school in content.education %}
+      <li>
+        <p class="when">{% if school.start or school.end %}{{ school.start | month("") }}{% if school.start and school.end %} – {% endif %}{{ school.end | month("") }}{% endif %}</p>
+        <div>
+          <h3>{{ school.school }}</h3>
+          {% if school.degree %}<p class="where">{{ school.degree }}</p>{% endif %}
+          {% if school.notes %}<div class="prose small">{{ school.notes | md(2) }}</div>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if content.certifications %}
+    <h3 class="subhead">Licenses and certifications</h3>
+    <ul class="entries">
+      {% for cert in content.certifications %}
+      <li>
+        <p class="when">{% if cert.issued %}<time datetime="{{ cert.issued }}">{{ cert.issued | month("") }}</time>{% endif %}</p>
+        <div>
+          <h3>{% if cert.url %}<a href="{{ cert.url }}" rel="noopener">{{ cert.name }}</a>{% else %}{{ cert.name }}{% endif %}</h3>
+          {% if cert.authority %}<p class="where">{{ cert.authority }}{% if cert.expires %} · expires {{ cert.expires | month("") }}{% endif %}</p>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if content.skills %}
+  <section id="skills" class="section" aria-labelledby="skills-title">
+    <h2 id="skills-title" class="section-title">Skills</h2>
+    <div class="skills">
+      {% for group in content.skills %}
+      <div class="skill-group">
+        <h3>{{ group.name }}</h3>
+        {{ tags(group.skills, group.name) }}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if content.others %}
+  <section id="projects" class="section" aria-labelledby="projects-title">
+    <h2 id="projects-title" class="section-title">All projects</h2>
+    <ul class="project-list">
+      {% for project in content.others %}
+      <li>
+        <h3><a href="/projects/{{ project.slug }}">{{ project.title }}</a></h3>
+        {% if project.summary %}<p>{{ project.summary | md_inline }}</p>{% endif %}
+        {{ tags(project.tech) }}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% set gh = content.github %}
+  {% if gh %}
+  <section id="github" class="section" aria-labelledby="github-title">
+    <h2 id="github-title" class="section-title">On GitHub</h2>
+    <p class="lead">
+      {{ gh.count }} public repositor{{ 'y' if gh.count == 1 else 'ies' }}{% if gh.stars %} · {{ gh.stars }} star{{ '' if gh.stars == 1 else 's' }}{% endif %}{% if gh.languages %} · mostly {{ gh.languages[:3] | map('first') | join(', ') }}{% endif %}.
+      Most of my work lives in private repositories; the featured projects above cover it.
+    </p>
+    {% if gh.calendar %}
+    <figure class="heatmap">
+      <svg viewBox="0 0 {{ gh.calendar.columns * 13 }} 91" role="img" aria-label="{{ gh.calendar.total }} contributions on GitHub in the last year">
+        {% for cell in gh.calendar.cells %}<rect x="{{ cell.x * 13 }}" y="{{ cell.y * 13 }}" width="10" height="10" rx="2" class="l{{ cell.level }}"><title>{{ cell.label }}</title></rect>{% endfor %}
+      </svg>
+      <figcaption>{{ gh.calendar.total }} contributions in the last year</figcaption>
+    </figure>
+    {% endif %}
+    {% set repos = gh.pinned or gh.recent %}
+    {% if repos %}
+    <h3 class="subhead">{{ 'Pinned' if gh.pinned else 'Recently updated' }}</h3>
+    <ul class="repos">
+      {% for repo in repos %}
+      <li class="repo">
+        <h4><a href="{{ repo.url }}" rel="noopener">{{ repo.name }}</a></h4>
+        {% if repo.description %}<p>{{ repo.description }}</p>{% endif %}
+        <p class="repo-meta">
+          {% if repo.language %}<span>{{ repo.language }}</span>{% endif %}
+          {% if repo.stars %}<span aria-label="{{ repo.stars }} stars">★ {{ repo.stars }}</span>{% endif %}
+          {% if repo.pushed_at %}<span>Updated {{ repo.pushed_at | ago }}</span>{% endif %}
+        </p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if gh.user.url %}<p><a class="more" href="{{ gh.user.url }}" rel="me noopener">All repositories on GitHub →</a></p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if content.media %}
+  <section id="media" class="section" aria-labelledby="media-title">
+    <h2 id="media-title" class="section-title">Talks, videos and posts</h2>
+    <ul class="media">
+      {% for item in content.media %}
+      {% set player = embed(item.url) %}
+      <li class="media-item">
+        {% if player %}
+        <div class="embed"><iframe src="{{ player.src }}" title="{{ item.title or player.provider + ' video' }}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+        {% endif %}
+        {% set where = platform(item.url) %}
+        <p class="media-title">{{ icon(where.key, 16) }} <a href="{{ item.url }}" rel="noopener">{{ item.title or item.url }}</a></p>
+        {% if item.note %}<p class="muted">{{ item.note | md_inline }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if show_blog %}
+  <section id="writing" class="section" aria-labelledby="writing-title">
+    <h2 id="writing-title" class="section-title">Writing</h2>
+    <ul class="project-list">
+      {% for post in content.posts[:3] %}
+      <li><h3><a href="/blog/{{ post.slug }}">{{ post.title }}</a></h3>{% if post.summary %}<p>{{ post.summary }}</p>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <p><a class="more" href="/blog">All posts →</a></p>
+  </section>
+  {% endif %}
+
+  <section id="contact" class="section" aria-labelledby="contact-title">
+    <h2 id="contact-title" class="section-title">Contact</h2>
+    <p class="lead">Hiring, or have a supply-chain or automation problem to talk through? Send a note and I'll reply by email{% if profile.email %}, or write to <a href="mailto:{{ profile.email }}">{{ profile.email }}</a>{% endif %}.</p>
+    <form class="contact" method="post" action="/contact" data-contact novalidate>
+      <div class="field">
+        <label for="c-name">Name</label>
+        <input id="c-name" name="name" autocomplete="name" required maxlength="100">
+      </div>
+      <div class="field">
+        <label for="c-email">Email</label>
+        <input id="c-email" name="email" type="email" autocomplete="email" required maxlength="200">
+      </div>
+      <div class="field wide">
+        <label for="c-message">Message</label>
+        <textarea id="c-message" name="message" rows="6" required minlength="10" maxlength="5000"></textarea>
+      </div>
+      <div class="field trap" aria-hidden="true">
+        <label for="c-website">Leave this empty</label>
+        <input id="c-website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+      <div class="form-foot wide">
+        <button class="button primary" type="submit">Send message</button>
+        <p class="status" role="status" aria-live="polite" data-status>
+          {% if sent %}Thanks, your message is on its way. I'll reply by email.{% endif %}
+          {% if form_error %}<span class="error">{{ form_error }}</span>{% endif %}
+        </p>
+      </div>
+    </form>
+  </section>
+{% endblock %}

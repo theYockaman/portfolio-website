@@ -1,0 +1,37 @@
+{
+  "name": "@portfolio/web",
+  "version": "0.1.0",
+  "description": "The portfolio's admin: React on @theyockaman/ui, built by Vite and served by the API at /admin/.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test",
+    "e2e": "npm run build && playwright test",
+    "e2e:install": "playwright install chromium",
+    "e2e:report": "playwright show-report"
+  },
+  "dependencies": {
+    "@theyockaman/ui": "file:vendor/theyockaman-ui-0.7.0-a987a0c.tgz",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.2",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.0"
+  }
+}
