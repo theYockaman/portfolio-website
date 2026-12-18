@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ui %}
+{# A one-page résumé made from the site's content. Prints clean: the site's bar and footer are hidden on paper. #}
+{% block main %}
+  <article class="section page cv" aria-labelledby="cv-name">
+    <div class="wrap narrow">
+      <div class="cv-tools">
+        <button class="button primary" type="button" data-print hidden>{{ ui("printer", 18) }}Print or save as PDF</button>
+        {% if has_pdf %}<a class="button" href="/uploads/{{ profile.resume }}" download>{{ ui("download", 18) }}Download the PDF</a>{% endif %}
+      </div>
+      <header class="cv-head">
+        <h1 id="cv-name" class="page-title">{{ profile.name }}</h1>
+        {% if profile.pitch %}<p class="lead">{{ profile.pitch | md_inline }}</p>{% endif %}
+        <ul class="cv-contact">
+          {% if profile.location %}<li>{{ profile.location }}</li>{% endif %}
+          {% if profile.email %}<li><a href="mailto:{{ profile.email }}">{{ profile.email }}</a></li>{% endif %}
+          <li><a href="{{ site_url }}/">{{ site_url | replace("https://", "") | replace("http://", "") }}</a></li>
+          {% for link in profile.links %}<li><a href="{{ link.url }}" rel="me noopener">{{ link.url | replace("https://", "") | replace("www.", "") }}</a></li>{% endfor %}
+        </ul>
+        {% if profile.open_to_work %}<p class="cv-open">Open to {{ profile.open_roles | join(", ") if profile.open_roles else "new roles" }}{% if profile.work_modes %} ({% for mode in profile.work_modes %}{{ mode_title(mode) | lower }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}{% if profile.availability %} · {{ profile.availability }}{% endif %}</p>{% endif %}
+      </header>
+
+      {% if profile.about %}
+      <section class="cv-section" aria-labelledby="cv-summary"><h2 id="cv-summary">Summary</h2><div class="prose">{{ profile.about | md(2) }}</div></section>
+      {% endif %}
+
+      {% if content.experience %}
+      <section class="cv-section" aria-labelledby="cv-experience">
+        <h2 id="cv-experience">Experience</h2>
+        {% for job in content.experience %}
+        <div class="cv-item">
+          <div class="cv-row"><h3>{{ job.role | md_inline }} · {{ job.company | md_inline }}</h3>
+            <p class="when">{% if job.start %}{{ job.start | month }} – {{ job.end | month }}{% endif %}</p></div>
+          {% if job.location %}<p class="where">{{ job.location }}</p>{% endif %}
+          {% if job.summary %}<p>{{ job.summary | md_inline }}</p>{% endif %}
+          {% if job.wins %}<ul>{% for win in job.wins %}<li>{{ win | md_inline }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if content.featured %}
+      <section class="cv-section" aria-labelledby="cv-projects">
+        <h2 id="cv-projects">Selected projects</h2>
+        {% for project in content.featured %}
+        <div class="cv-item">
+          <h3><a href="{{ site_url }}/projects/{{ project.slug }}">{{ project.title }}</a>{% if project.tech %} <span class="muted">· {{ project.tech[:5] | join(", ") }}</span>{% endif %}</h3>
+          {% if project.summary %}<p>{{ project.summary | md_inline }}</p>{% endif %}
+          {% if project.result %}<p><strong>Outcome:</strong> {{ project.result | md_inline }}</p>{% endif %}
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if content.skills %}
+      <section class="cv-section" aria-labelledby="cv-skills">
+        <h2 id="cv-skills">Skills</h2>
+        <dl class="cv-skills">
+          {% for group in content.skills %}<div><dt>{{ group.name }}</dt><dd>{{ group.skills | join(", ") }}</dd></div>{% endfor %}
+        </dl>
+      </section>
+      {% endif %}
+
+      {% if content.education or content.certifications %}
+      <section class="cv-section" aria-labelledby="cv-education">
+        <h2 id="cv-education">Education{% if content.certifications %} and certifications{% endif %}</h2>
+        {% for school in content.education %}
+        <div class="cv-row"><h3>{{ school.school }}{% if school.degree %} · <span class="muted">{{ school.degree }}</span>{% endif %}</h3>
+          <p class="when">{{ school.start | month("") }}{% if school.start and school.end %} – {% endif %}{{ school.end | month("") }}</p></div>
+        {% endfor %}
+        {% for cert in content.certifications %}
+        <div class="cv-row"><h3>{{ cert.name }}{% if cert.authority %} · <span class="muted">{{ cert.authority }}</span>{% endif %}</h3>
+          <p class="when">{{ cert.issued | month("") }}</p></div>
+        {% endfor %}
+      </section>
+      {% endif %}
+    </div>
+  </article>
+{% endblock %}

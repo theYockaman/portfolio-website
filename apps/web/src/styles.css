@@ -41,3 +41,10 @@ code { font-family: var(--yk-font-mono); font-size: 0.9em; }
 /* The setup wizard: the sign-in page's layout, a little wider for the stepper. */
 .signin.setup > * { width: min(40rem, 100%); }
 .setup-heading { font-size: var(--yk-text-lg); margin: 0; }
+
+/* Profile and social editors */
+.plain-fieldset { border: 0; padding: 0; margin: 0; }
+.plain-fieldset legend { font-weight: 600; font-size: var(--yk-text-sm); margin-bottom: var(--yk-space-2); }
+.link-row { display: grid; gap: var(--yk-space-2); padding: var(--yk-space-3); border: 1px solid var(--yk-color-border);
+            border-radius: var(--yk-radius-md); }
+.level-grid { display: grid; gap: var(--yk-space-3); grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }

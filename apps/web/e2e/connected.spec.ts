@@ -97,7 +97,8 @@ test("profiles show as icon links with rel=me", async ({ page }) => {
   await expect(github).toHaveAttribute("rel", /\bme\b/);
   await expect(github.locator("svg")).toBeAttached();
   const sameAs = await page.locator('script[type="application/ld+json"]').first().textContent();
-  expect(JSON.parse(sameAs ?? "{}").sameAs).toContain("https://github.com/theYockaman");
+  const graph: { "@type": string; sameAs?: string[] }[] = JSON.parse(sameAs ?? "{}")["@graph"] ?? [];
+  expect(graph.find((item) => item["@type"] === "Person")?.sameAs).toContain("https://github.com/theYockaman");
 });
 
 test("the GitHub page shows the username and asks for a refresh", async ({ page }) => {

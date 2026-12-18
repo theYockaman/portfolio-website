@@ -1,7 +1,9 @@
 """The public site: server-rendered pages anyone can open, with meta tags, Open Graph cards and a sitemap.
 
 Pages are Jinja2 templates in ``templates/``, styled by ``static/site.css``. They work without JavaScript;
-``static/site.js`` only adds the theme switch and sends the contact form without a page reload.
+``static/site.js`` only adds the theme switch, a "Copy link" button and sends the contact form without a page
+reload. Share buttons are plain links to each network's share page: no tracking scripts, nothing loads from them
+until a visitor clicks.
 """
 
 from __future__ import annotations
@@ -9,6 +11,7 @@ from __future__ import annotations
 import calendar
 import hashlib
 import re
+import urllib.parse
 from datetime import UTC, date, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -29,8 +32,15 @@ from sqlalchemy.orm import Session
 
 from portfolio.core.lifecycle import App
 from portfolio.core.web import DATABASE, current_app
-from portfolio.features.site import github, markdown, social, uploads
-from portfolio.features.site.service import KINDS, SiteContent, SiteService, kind_title
+from portfolio.features.site import feeds, github, markdown, social, uploads
+from portfolio.features.site.service import (
+    KINDS,
+    LEVEL_TITLES,
+    WORK_MODES,
+    SiteContent,
+    SiteService,
+    kind_title,
+)
 
 HERE = Path(__file__).parent
 STATIC = HERE / "static"
@@ -94,10 +104,48 @@ def ago(stamp: str) -> str:
     return "over a year ago"
 
 
-templates.filters.update(ago=ago)
+def day(stamp: str) -> str:
+    """An ISO time as ``Mar 4, 2026``; empty when it can't be read."""
+    try:
+        when = datetime.fromisoformat((stamp or "").replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    return f"{calendar.month_abbr[when.month]} {when.day}, {when.year}"
+
+
+MODE_TITLES = {"remote": "Remote", "hybrid": "Hybrid", "onsite": "On-site"}
+
+
+def share_links(url: str, title: str) -> list[dict[str, str]]:
+    """Plain share links (no scripts) for a page: each network's own share address, with the page filled in."""
+    quote = urllib.parse.quote
+    page, text = quote(url, safe=""), quote(title, safe="")
+    return [
+        {"key": "linkedin", "name": "LinkedIn", "href": f"https://www.linkedin.com/sharing/share-offsite/?url={page}"},
+        {"key": "x", "name": "X", "href": f"https://x.com/intent/post?text={text}&url={page}"},
+        {"key": "bluesky", "name": "Bluesky", "href": f"https://bsky.app/intent/compose?text={text}%20{page}"},
+        {"key": "reddit", "name": "Reddit", "href": f"https://www.reddit.com/submit?url={page}&title={text}"},
+        {"key": "hackernews", "name": "Hacker News",
+         "href": f"https://news.ycombinator.com/submitlink?u={page}&t={text}"},
+        {"key": "email", "name": "Email", "href": f"mailto:?subject={text}&body={page}"},
+    ]
+
+
+def x_handle(content: SiteContent) -> str:
+    """``@name`` from the profile's X link, for Twitter cards; empty without one."""
+    for link in content.profile.links:
+        if social.platform(link.url).key == "x":
+            name = urllib.parse.urlsplit(link.url).path.strip("/").split("/")[0]
+            if re.fullmatch(r"[A-Za-z0-9_]{1,15}", name):
+                return "@" + name
+    return ""
+
+
+templates.filters.update(ago=ago, day=day)
 templates.globals.update(kind_title=kind_title, current_year=lambda: date.today().year, icon=social.icon,
-                         platform=social.platform, embed=social.embed,
-                         static_url=static_url)
+                         platform=social.platform, embed=social.embed, static_url=static_url,
+                         level_title=LEVEL_TITLES.get, mode_title=MODE_TITLES.get, share_links=share_links,
+                         work_modes=WORK_MODES)
 
 
 def site_url(request: Request, app: App) -> str:
@@ -106,14 +154,43 @@ def site_url(request: Request, app: App) -> str:
     return (configured or str(request.base_url)).rstrip("/")
 
 
+def person(content: SiteContent, base: str) -> dict[str, Any]:
+    """The schema.org ``Person`` search engines read: only what the site itself shows."""
+    profile = content.profile
+    data: dict[str, Any] = {"@type": "Person", "@id": f"{base}/#person", "name": profile.name, "url": f"{base}/"}
+    if markdown.plain(profile.pitch):
+        data["description"] = markdown.plain(profile.pitch)
+    if profile.roles:
+        data["jobTitle"] = profile.roles[0]
+    if profile.photo:
+        data["image"] = f"{base}/uploads/{profile.photo}"
+    if profile.location:
+        data["homeLocation"] = {"@type": "Place", "name": profile.location}
+    same_as = [link.url for link in profile.links if link.url.startswith("https://")]
+    if same_as:
+        data["sameAs"] = same_as
+    skills = list(dict.fromkeys(skill for group in content.skills for skill in group.skills))
+    if skills:
+        data["knowsAbout"] = skills[:40]
+    job = content.current_job
+    if job:
+        data["worksFor"] = {"@type": "Organization", "name": markdown.plain(job.company)}
+    if content.education:
+        data["alumniOf"] = [{"@type": "EducationalOrganization", "name": school.school}
+                            for school in content.education]
+    return data
+
+
 def render(name: str, request: Request, app: App, content: SiteContent, status_code: int = 200,
-           **context: Any) -> HTMLResponse:
-    """Render a page with what every page needs: the profile, the site address and whether the blog shows."""
+           ld: dict[str, Any] | None = None, **context: Any) -> HTMLResponse:
+    """Render a page with what every page needs: the profile, the site address and whether the blog shows.
+    ``ld`` is the page's own schema.org item; the ``Person`` is always there."""
     base = site_url(request, app)
+    graph = [person(content, base)] + ([ld] if ld else [])
     page = templates.get_template(name).render(
         profile=content.profile, content=content, site_url=base, path=request.url.path,
-        canonical=base + request.url.path, show_blog=bool(content.posts),
-        same_as=[link.url for link in content.profile.links if link.url.startswith("https://")], **context)
+        canonical=base + request.url.path, show_blog=bool(content.posts), twitter=x_handle(content),
+        ld={"@context": "https://schema.org", "@graph": graph}, **context)
     response = HTMLResponse(page, status_code=status_code)
     response.headers["Cache-Control"] = "no-cache"
     return response
@@ -123,6 +200,7 @@ def content_for(session: Session) -> SiteContent:
     """What the public pages show, with the cached GitHub data."""
     content = SiteService(session).content()
     content.github = github.public_view(session, content.profile)
+    content.feeds = feeds.public_view(session, content.profile)
     return content
 
 
@@ -160,9 +238,13 @@ def project_page(slug: str, request: Request, session: Session = DATABASE,
     project = next((p for p in content.projects if p.slug == slug), None)
     if project is None:
         return not_found(request, app, content, "There's no project at this address.")
+    base = site_url(request, app)
+    ld = {"@type": "CreativeWork", "name": project.title, "url": f"{base}/projects/{project.slug}",
+          "description": markdown.plain(project.summary or project.problem),
+          "keywords": ", ".join(project.tech), "author": {"@id": f"{base}/#person"}}
     return render("project.html", request, app, content, project=project, title=project.title,
                   description=markdown.plain(project.summary or project.problem),
-                  image=og_image(content, site_url(request, app), project))
+                  image=og_image(content, base, project), ld=ld)
 
 
 @router.get("/blog", response_class=HTMLResponse)
@@ -182,18 +264,32 @@ def post_page(slug: str, request: Request, session: Session = DATABASE,
     post = next((p for p in content.posts if p.slug == slug), None)
     if post is None:
         return not_found(request, app, content, "There's no post at this address.")
+    base = site_url(request, app)
+    ld = {"@type": "BlogPosting", "headline": post.title, "url": f"{base}/blog/{post.slug}",
+          "description": markdown.plain(post.summary or post.body), "author": {"@id": f"{base}/#person"},
+          "datePublished": post.published_at or "", "dateModified": post.updated_at}
     return render("post.html", request, app, content, post=post, title=post.title,
-                  description=markdown.plain(post.summary or post.body), og_type="article")
+                  description=markdown.plain(post.summary or post.body), og_type="article",
+                  image=og_image(content, base), ld=ld)
 
 
 @router.get("/resume", response_model=None)
 def resume(request: Request, session: Session = DATABASE,
            app: App = Depends(current_app)) -> Response:
-    """The résumé PDF, or a page saying it's on its way."""
+    """The uploaded résumé PDF, or the résumé page made from the site's content."""
     content = content_for(session)
     if content.profile.resume and uploads.path_for(app.cfg.paths.uploads, content.profile.resume):
         return RedirectResponse(f"/uploads/{content.profile.resume}", status_code=302)
-    return not_found(request, app, content, "The résumé isn't online yet. Use the contact form and I'll send it.")
+    return RedirectResponse("/cv", status_code=302)
+
+
+@router.get("/cv", response_class=HTMLResponse)
+def cv(request: Request, session: Session = DATABASE, app: App = Depends(current_app)) -> HTMLResponse:
+    """A one-page résumé made from the site's content, laid out for printing or saving as a PDF."""
+    content = content_for(session)
+    has_pdf = bool(content.profile.resume and uploads.path_for(app.cfg.paths.uploads, content.profile.resume))
+    return render("cv.html", request, app, content, title="Résumé", has_pdf=has_pdf,
+                  description=f"Résumé of {content.profile.name}: experience, skills, projects and education.")
 
 
 @router.get("/uploads/{name}", response_model=None)
@@ -240,9 +336,13 @@ def sitemap(request: Request, session: Session = DATABASE, app: App = Depends(cu
     """Every public page."""
     content = content_for(session)
     base = site_url(request, app)
-    pages = ["/"] + [f"/projects/{p.slug}" for p in content.projects]
+    profile_day = content.profile.updated_at[:10]
+    pages = [("/", profile_day), ("/cv", profile_day)]
+    pages += [(f"/projects/{p.slug}", p.updated_at[:10]) for p in content.projects]
     if content.posts:
-        pages += ["/blog"] + [f"/blog/{p.slug}" for p in content.posts]
-    urls = "".join(f"<url><loc>{xml_escape(base + page)}</loc></url>" for page in pages)
+        pages += [("/blog", "")] + [(f"/blog/{p.slug}", p.updated_at[:10]) for p in content.posts]
+    urls = "".join(f"<url><loc>{xml_escape(base + page)}</loc>"
+                   + (f"<lastmod>{xml_escape(when)}</lastmod>" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", when) else "")
+                   + "</url>" for page, when in pages)
     body = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     return Response(body, media_type="application/xml")

@@ -69,9 +69,11 @@ def test_home_shows_the_first_screen_and_every_section(visitor: TestClient) -> N
     page = visitor.get("/")
     assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
     html = page.text
-    first_screen = html[: html.index('<main id="main"')]
-    for piece in ("Nathan Yockey", "I build automation and AI tools", "Download résumé", 'href="#contact"'):
+    first_screen = html[: html.index('id="about"')]
+    for piece in ("Nathan Yockey", "I build automation and AI tools", 'href="/resume"', 'href="#contact"',
+                  "Contact me"):
         assert piece in first_screen
+    assert "Download résumé" not in first_screen                           # no PDF yet: the /cv page instead
     for piece in ('id="work"', "Work case studies", "AI and automation", "Engineering", 'id="experience"',
                   'id="skills"', 'id="projects"', "All projects", 'id="contact"', 'name="website"'):
         assert piece in html
@@ -114,7 +116,9 @@ def test_sitemap_robots_static_and_resume(visitor: TestClient) -> None:
     css = visitor.get("/static/site.css")
     assert css.status_code == 200 and css.headers["content-type"].startswith("text/css")
     assert visitor.get("/static/..%2Fpublic.py").status_code == 404
-    assert visitor.get("/resume", follow_redirects=False).status_code == 404   # not uploaded yet
+    resume = visitor.get("/resume", follow_redirects=False)                # no PDF yet: the generated page
+    assert resume.status_code == 302 and resume.headers["location"] == "/cv"
+    assert "<loc>https://nathan.example/cv</loc>" in sitemap.text and "<lastmod>" in sitemap.text
 
 
 def test_the_site_api_is_for_admins_only(visitor: TestClient, tmp_path: Path) -> None:
@@ -246,3 +250,69 @@ def test_github_status_before_any_fetch(admin: TestClient) -> None:
     status = admin.get("/api/site/github").json()
     assert status["fetched_at"] is None and status["repos"] == []
     assert 'id="github"' not in admin.get("/").text
+
+
+def test_the_resume_page_is_made_from_the_content(visitor: TestClient) -> None:
+    """/cv lists the experience, featured projects and skills, prints on its own, and is in the Person data."""
+    page = visitor.get("/cv")
+    assert page.status_code == 200
+    for piece in ("Nathan Yockey", "Experience", "Selected projects", "Skills", "data-print", "Winston"):
+        assert piece in page.text
+    assert '<link rel="canonical" href="https://nathan.example/cv">' in page.text
+
+
+def test_hiring_status_and_social_links_show_on_the_site(admin: TestClient) -> None:
+    """Open to work, the scheduling link, interests, focus and JSON-LD come from the profile."""
+    profile = admin.get("/api/site/profile").json()
+    change = {**profile, "open_to_work": True, "open_roles": ["Backend engineer"], "work_modes": ["remote"],
+              "scheduling_url": "https://cal.example/ada", "focus": "Building a **test** thing",
+              "interests": [{"title": "Climbing", "note": "Bouldering on weekends"}],
+              "links": [{"label": "", "url": "https://x.com/ada_example"},
+                        {"label": "", "url": "https://bsky.app/profile/ada.example.com", "feed": True}]}
+    saved = admin.put("/api/site/profile", json=change)
+    assert saved.status_code == 200, saved.text
+    html = admin.get("/").text
+    for piece in ("Open to Backend engineer · Remote", "Hire me", 'href="https://cal.example/ada"', "Book a call",
+                  "<strong>test</strong>", "Climbing", "Bouldering on weekends", '"@type": "Person"',
+                  '"sameAs": ["https://x.com/ada_example"', 'name="twitter:creator" content="@ada_example"'):
+        assert piece in html, piece
+    bad = admin.put("/api/site/profile", json={**change, "scheduling_url": "javascript:alert(1)"})
+    assert bad.status_code == 422
+
+
+def test_project_and_post_pages_have_share_links_and_schema(admin: TestClient) -> None:
+    """Share links are plain links with the page filled in; pages carry their own schema.org item."""
+    page = admin.get("/projects/winston").text
+    assert "https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fnathan.example%2Fprojects%2Fwinston" in page
+    assert 'aria-label="Share on Bluesky"' in page and '"@type": "CreativeWork"' in page
+    assert "<script src=" not in page.replace('<script src="/static/site.js', "")  # no third-party scripts
+    post = admin.post("/api/site/posts", json={"slug": "hello", "title": "Hello", "body": "Hi", "published": True})
+    assert post.status_code == 201, post.text
+    article = admin.get("/blog/hello").text
+    assert '"@type": "BlogPosting"' in article and 'aria-label="Share on X"' in article
+
+
+def test_feeds_are_admin_only_and_show_from_the_cache(admin: TestClient, visitor: TestClient,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    """The feed status and refresh are admin-only; the home page shows cached posts without fetching."""
+    from portfolio.integrations import feeds as api
+
+    profile = admin.get("/api/site/profile").json()
+    admin.put("/api/site/profile", json={**profile, "links": [
+        {"label": "DEV", "url": "https://dev.to/ada", "feed": True}]})
+    posts = [{"title": "Testing feeds", "url": "https://dev.to/ada/testing", "published": "2026-12-01T10:00:00+00:00",
+              "summary": "A made-up post", "image": ""}]
+    monkeypatch.setattr(api, "rss", lambda url, limit=10, timeout=10: posts)
+    status = admin.post("/api/site/feeds/refresh").json()
+    assert status[0]["count"] == 1 and status[0]["source"] == "https://dev.to/feed/ada"
+    assert admin.get("/api/site/feeds").json()[0]["count"] == 1
+
+    def no_network(*_args: object, **_kwargs: object) -> list[dict[str, str]]:
+        """Fail: a page tried to read a feed."""
+        raise AssertionError("pages must not fetch feeds")
+
+    monkeypatch.setattr(api, "rss", no_network)
+    visitor.headers.pop("Authorization", None)
+    assert visitor.get("/api/site/feeds").status_code == 401
+    home = visitor.get("/").text
+    assert 'id="activity"' in home and "Testing feeds" in home and "Dec 1, 2026" in home

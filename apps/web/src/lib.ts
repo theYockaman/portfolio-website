@@ -106,7 +106,7 @@ export function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
-export const blankSkills = (): SkillGroup => ({ name: "", skills: [], sort: 0 });
+export const blankSkills = (): SkillGroup => ({ name: "", skills: [], levels: {}, sort: 0 });
 
 export const blankPost = (): Post => ({ slug: "", title: "", summary: "", body: "", published: false });
 

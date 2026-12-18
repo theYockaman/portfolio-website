@@ -1,4 +1,5 @@
-"""Site jobs for the worker: a daily archive of the uploads folder next to the database backups."""
+"""Site jobs for the worker: a daily archive of the uploads folder next to the database backups, and the hourly
+GitHub and social feed refreshes."""
 
 from __future__ import annotations
 
@@ -9,7 +10,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from portfolio.core.logging import get_logger
-from portfolio.features.site import github
+from portfolio.features.site import feeds, github
+from portfolio.features.site.service import SiteService
 
 if TYPE_CHECKING:
     from portfolio.core.lifecycle import App
@@ -58,3 +60,17 @@ def register(app: App) -> None:
         found = await asyncio.to_thread(run)
         log.info("site.github_refreshed", username=found["username"], error=found["error"] or None)
         return found["error"] or f"{len(found['repos'])} repositories"
+
+    @app.jobs.handler("site.feeds_refresh")
+    async def feeds_refresh(_payload: dict[str, Any]) -> str:
+        """Read the profile's social feeds into the cache (scheduled hourly)."""
+
+        def run() -> list[dict[str, Any]]:
+            """One refresh on a session of its own."""
+            with app.session() as session:
+                return feeds.refresh(session, SiteService(session).profile())
+
+        found = [f for f in await asyncio.to_thread(run) if f["feed"] and f["supported"]]
+        failed = [f["platform"] for f in found if f["error"]]
+        log.info("site.feeds_refreshed", feeds=len(found), failed=failed or None)
+        return f"{len(found)} feeds" + (f", {len(failed)} failed" if failed else "")

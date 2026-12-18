@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from portfolio.core.actor import Actor
 from portfolio.core.lifecycle import App
 from portfolio.core.web import DATABASE, current_app
-from portfolio.features.site import github, linkedin, seed, social, uploads
+from portfolio.features.site import feeds, github, linkedin, seed, social, uploads
 from portfolio.features.site.public import router as public
 from portfolio.features.site.service import (
     COLLECTIONS,
@@ -177,6 +177,18 @@ async def linkedin_import(request: Request, apply: bool = False, overwrite_edite
 def github_status(session: Session = DATABASE) -> dict[str, Any]:
     """The cached GitHub data's state, and every public repository (to choose which to hide)."""
     return github.status(session)
+
+
+@router.get("/feeds")
+def feeds_status(site: SiteService = Depends(service)) -> list[dict[str, Any]]:
+    """Each profile link: whether it shows live posts, where from, and how the last read went."""
+    return feeds.status(site.session, site.profile())
+
+
+@router.post("/feeds/refresh")
+def feeds_refresh(site: SiteService = Depends(service)) -> list[dict[str, Any]]:
+    """Read every ticked feed now (the worker also does it hourly)."""
+    return feeds.refresh(site.session, site.profile())
 
 
 @router.post("/github/refresh")

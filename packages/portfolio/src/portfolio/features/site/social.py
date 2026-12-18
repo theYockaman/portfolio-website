@@ -20,7 +20,7 @@ from typing import Any
 
 from markupsafe import Markup
 
-from portfolio.features.site.icons import PATHS
+from portfolio.features.site.icons import EVENODD, PATHS
 
 
 @dataclass(frozen=True)
@@ -47,6 +47,8 @@ HOSTS: dict[str, Platform] = {
     "bsky.app": Platform("bluesky", "Bluesky"),
     "medium.com": Platform("medium", "Medium"),
     "dev.to": Platform("devto", "DEV"),
+    "hashnode.dev": Platform("hashnode", "Hashnode"),
+    "hashnode.com": Platform("hashnode", "Hashnode"),
     "stackoverflow.com": Platform("stackoverflow", "Stack Overflow"),
     "gitlab.com": Platform("gitlab", "GitLab"),
     "kaggle.com": Platform("kaggle", "Kaggle"),
@@ -85,9 +87,10 @@ def platform(url: str) -> Platform:
 def icon(key: str, size: int = 20) -> Markup:
     """An inline SVG icon (``currentColor``, hidden from screen readers: the link carries the name)."""
     path = PATHS.get(key, PATHS["link"])
+    rule = ' fill-rule="evenodd"' if key in EVENODD else ""
     return Markup(  # noqa: S704 - the path data is ours, not user input
         f'<svg class="icon" viewBox="0 0 24 24" width="{size}" height="{size}" aria-hidden="true" '
-        f'focusable="false"><path d="{path}"/></svg>')
+        f'focusable="false"><path{rule} d="{path}"/></svg>')
 
 
 # Embeds -----------------------------------------------------------------------------------------------------------

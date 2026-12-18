@@ -9,7 +9,7 @@ import {
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   api, type Certification, type CollectionName, type Collections, type Education, type Experience, type Media,
-  type Post, type Project, type SkillGroup,
+  type Post, type Project, type SkillGroup, type SkillLevel,
 } from "../api";
 import { ImagesField, ListField, useUploads } from "../components/fields";
 import {
@@ -263,13 +263,40 @@ function ExperienceForm({ value, onChange }: { value: Experience; onChange: (e: 
   );
 }
 
+const LEVEL_OPTIONS: { value: "" | SkillLevel; label: string }[] = [
+  { value: "", label: "No level" }, { value: "expert", label: "Expert" }, { value: "advanced", label: "Advanced" },
+  { value: "working", label: "Working knowledge" }, { value: "learning", label: "Learning" },
+];
+
 function SkillsForm({ value, onChange }: { value: SkillGroup; onChange: (s: SkillGroup) => void }) {
+  const levels = value.levels ?? {};
+  const setLevel = (skill: string, level: "" | SkillLevel) => {
+    const next = { ...levels };
+    if (level) next[skill] = level; else delete next[skill];
+    onChange({ ...value, levels: next });
+  };
   return (
     <Card>
       <VStack gap={4}>
         <Input label="Group name" required value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
         <ListField label="Skills" hint="One per line." rows={8} value={value.skills}
-          onChange={(skills) => onChange({ ...value, skills })} />
+          onChange={(skills) => onChange({ ...value, skills,
+            levels: Object.fromEntries(Object.entries(levels).filter(([skill]) => skills.includes(skill))) })} />
+        {value.skills.length > 0 && (
+          <VStack gap={2}>
+            <strong>Levels</strong>
+            <p className="muted small">
+              Your own rating, shown as a small meter. The site adds years and project counts from your jobs and
+              projects that list the skill in their tools.
+            </p>
+            <div className="level-grid">
+              {value.skills.map((skill) => (
+                <Select key={skill} label={skill} value={levels[skill] ?? ""} options={LEVEL_OPTIONS}
+                  onChange={(e) => setLevel(skill, e.target.value as "" | SkillLevel)} />
+              ))}
+            </div>
+          </VStack>
+        )}
       </VStack>
     </Card>
   );

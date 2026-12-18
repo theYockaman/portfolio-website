@@ -1,5 +1,6 @@
-// The public site's only script: the theme switch, the section highlight in the side navigation, and sending
-// the contact form without leaving the page. Everything works without it.
+// The public site's only script: the theme switch, the section highlight in the bar, "Copy link" and "Print"
+// buttons, and sending the contact form without leaving the page. Everything works without it; the buttons
+// that need it stay hidden until it runs.
 (function () {
   "use strict";
   var root = document.documentElement;
@@ -12,8 +13,7 @@
   function label(button) {
     var next = currentTheme() === "dark" ? "light" : "dark";
     button.setAttribute("aria-label", "Switch to " + next + " theme");
-    var text = button.querySelector("[data-theme-label]");
-    if (text) text.textContent = currentTheme() === "dark" ? "Dark" : "Light";
+    button.setAttribute("title", "Switch to " + next + " theme");
   }
 
   document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
@@ -27,7 +27,36 @@
     });
   });
 
-  // Mark the section in view in the side navigation.
+  // Paper is always light: switch for the print, then put the reader's choice back.
+  var themeBeforePrint = null;
+  window.addEventListener("beforeprint", function () {
+    themeBeforePrint = root.dataset.theme || "";
+    root.dataset.theme = "light";
+  });
+  window.addEventListener("afterprint", function () {
+    if (themeBeforePrint === null) return;
+    if (themeBeforePrint) root.dataset.theme = themeBeforePrint; else delete root.dataset.theme;
+    themeBeforePrint = null;
+  });
+  document.querySelectorAll("[data-print]").forEach(function (button) {
+    button.hidden = false;
+    button.addEventListener("click", function () { window.print(); });
+  });
+
+  // "Copy link" next to the share links.
+  document.querySelectorAll("[data-copy]").forEach(function (button) {
+    if (!navigator.clipboard) return;
+    button.hidden = false;
+    var text = button.querySelector("[data-copy-label]");
+    button.addEventListener("click", function () {
+      navigator.clipboard.writeText(button.getAttribute("data-copy")).then(function () {
+        if (text) text.textContent = "Copied";
+        setTimeout(function () { if (text) text.textContent = "Copy link"; }, 2000);
+      });
+    });
+  });
+
+  // Mark the section in view in the bar.
   var links = Array.prototype.slice.call(document.querySelectorAll(".nav a[href^='/#']"));
   if ("IntersectionObserver" in window && links.length && location.pathname === "/") {
     var byId = {};

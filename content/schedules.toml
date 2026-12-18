@@ -30,3 +30,8 @@ every_minutes = 1440
 name = "hourly-github-refresh"
 job = "site.github_refresh"
 every_minutes = 60
+
+[[schedules]]
+name = "hourly-feeds-refresh"
+job = "site.feeds_refresh"
+every_minutes = 60
