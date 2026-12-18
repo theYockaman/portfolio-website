@@ -67,6 +67,7 @@ your shell or `infra/.env`:
 | --- | --- | --- |
 | `PORTFOLIO_ENV` | `prod` | Config profile (`configs/<env>/portfolio.toml`). |
 | `PORTFOLIO_API_PORT` / `PORTFOLIO_WEB_PORT` | `8190` / `5220` | Host ports. |
+| `PORTFOLIO_SUBNET` | `10.253.190.0/24` | The stack's network. Fixed so it starts when Docker's default address pools are used up; pick another free /24 if it clashes. |
 | `PORTFOLIO_DATABASE_URL` | empty (SQLite) | The database. See "Postgres" below. |
 | `PORTFOLIO_DB_PASSWORD` | none | The Postgres password, with `--profile postgres`. |
 

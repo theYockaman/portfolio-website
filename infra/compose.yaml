@@ -114,6 +114,15 @@ services:
       api:
         condition: service_healthy
 
+# The stack's own network gets a fixed subnet, so it starts even when Docker's default address pools are used up
+# (many Compose projects on one machine). Pick another free /24 in infra/.env if this one clashes:
+#   PORTFOLIO_SUBNET=10.253.191.0/24       (see what's taken: docker network inspect <name>)
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${PORTFOLIO_SUBNET:-10.253.190.0/24}
+
 volumes:
   portfolio-var:
   portfolio-db:
