@@ -1,5 +1,5 @@
 """The portfolio's content tables: the profile, projects, experience, education, certifications, skills, media,
-posts and uploaded files, plus what the LinkedIn import and the GitHub refresh remember."""
+posts and uploaded files, plus what the LinkedIn import, the GitHub refresh and the social feeds remember."""
 
 from __future__ import annotations
 
@@ -27,10 +27,16 @@ class ProfileRow(Base):
     links: Mapped[list[Any]] = mapped_column(JSON, default=list)     # [{"label", "url"}]
     photo: Mapped[str | None] = mapped_column(Text, nullable=True)   # an upload's name
     resume: Mapped[str | None] = mapped_column(Text, nullable=True)  # an upload's name (a PDF)
-    accent: Mapped[str] = mapped_column(Text, default="#2563eb")
+    accent: Mapped[str] = mapped_column(Text, default="")              # empty: ui-kit's accent
     seo_description: Mapped[str] = mapped_column(Text, default="")
     github_username: Mapped[str] = mapped_column(Text, default="")   # shows live public repos when set
     github_hidden: Mapped[list[Any]] = mapped_column(JSON, default=list)  # repo names never shown
+    open_to_work: Mapped[bool] = mapped_column(Boolean, default=False)   # shows the "Open to" badge
+    open_roles: Mapped[list[Any]] = mapped_column(JSON, default=list)    # "Backend engineer", ...
+    work_modes: Mapped[list[Any]] = mapped_column(JSON, default=list)    # "remote", "hybrid", "onsite"
+    scheduling_url: Mapped[str] = mapped_column(Text, default="")        # a Calendly or Cal.com page
+    focus: Mapped[str] = mapped_column(Text, default="")                 # Markdown: what you're working on now
+    interests: Mapped[list[Any]] = mapped_column(JSON, default=list)     # [{"title", "note"}], outside work
     updated_at: Mapped[str] = mapped_column(Text, default=utc_now)
 
 
@@ -148,6 +154,20 @@ class GitHubCacheRow(Base):
     error: Mapped[str] = mapped_column(Text, default="")
 
 
+class FeedCacheRow(Base):
+    """The last good posts from one public feed (a Bluesky profile, a blog's RSS), and the last error."""
+
+    __tablename__ = "site_feed_cache"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source: Mapped[str] = mapped_column(Text, unique=True)            # the feed's address: what was fetched
+    platform: Mapped[str] = mapped_column(Text, default="")           # "bluesky", "devto", ...
+    items: Mapped[list[Any]] = mapped_column(JSON, default=list)      # [{"title", "url", "published", "summary"}]
+    fetched_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error: Mapped[str] = mapped_column(Text, default="")
+
+
 class SkillGroupRow(Base):
     """A named group of skills ("Supply chain systems": Oracle OTM, ...)."""
 
@@ -157,6 +177,7 @@ class SkillGroupRow(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     skills: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    levels: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # skill -> "expert" | "advanced" | ...
     sort: Mapped[int] = mapped_column(Integer, default=0)
 
 

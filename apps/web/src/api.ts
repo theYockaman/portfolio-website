@@ -65,6 +65,31 @@ export interface User {
 export interface Link {
   label: string;
   url: string;
+  /** Show this profile's latest public posts on the site (when its platform has a public feed). */
+  feed?: boolean;
+  /** An RSS or Atom address to read instead of the one worked out from the link. */
+  feed_url?: string;
+}
+
+export interface Interest {
+  title: string;
+  note: string;
+}
+
+export type WorkMode = "remote" | "hybrid" | "onsite";
+export type SkillLevel = "expert" | "advanced" | "working" | "learning";
+
+export interface FeedStatus {
+  label: string;
+  url: string;
+  platform: string;
+  feed: boolean;
+  supported: boolean;
+  source: string;
+  reason: string;
+  fetched_at: string | null;
+  error: string;
+  count: number;
 }
 
 export interface Image {
@@ -87,6 +112,12 @@ export interface Profile {
   seo_description: string;
   github_username: string;
   github_hidden: string[];
+  open_to_work: boolean;
+  open_roles: string[];
+  work_modes: WorkMode[];
+  scheduling_url: string;
+  focus: string;
+  interests: Interest[];
 }
 
 export type Kind = "case_study" | "ai" | "engineering" | "other";
@@ -127,6 +158,7 @@ export interface SkillGroup {
   id?: number;
   name: string;
   skills: string[];
+  levels: Partial<Record<string, SkillLevel>>;
   sort: number;
 }
 
@@ -356,6 +388,8 @@ export const api = {
   linkedin: (file: File, apply: boolean, overwriteEdited = false) =>
     request<ImportResult>(`/api/site/linkedin?apply=${apply}&overwrite_edited=${overwriteEdited}`,
       { method: "POST", raw: file }),
+  feeds: () => request<FeedStatus[]>("/api/site/feeds"),
+  feedsRefresh: () => request<FeedStatus[]>("/api/site/feeds/refresh", { method: "POST" }),
   github: () => request<GitHubStatus>("/api/site/github"),
   githubRefresh: () => request<GitHubStatus>("/api/site/github/refresh", { method: "POST" }),
   lookup: (url: string) => request<Lookup>("/api/site/media/lookup", { method: "POST", body: { url } }),

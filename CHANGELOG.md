@@ -4,6 +4,28 @@ Changes to Portfolio, newest first.
 
 ## Unreleased
 
+- Redesigned public site, on ui-kit's tokens and the layout of its `PortfolioPage`: a sticky bar, a first screen
+  with the headline, roles, an "Open to …" badge, Hire me / Résumé / Book a call, profile icons, facts counted
+  from the content and a Now card; then your story and interests, selected work with outcomes, an experience
+  timeline, skills with levels, Activity, writing and a contact section. Light and dark, mobile first.
+- Profile: an "open to work" switch with the roles you want and remote, hybrid or on-site; a scheduling link
+  (Calendly or Cal.com) for a "Book a call" button; what you're focused on now; interests outside work. The
+  accent color can be left empty to use ui-kit's.
+- Skills have optional levels (expert, advanced, working knowledge, learning), shown with the years and project
+  counts the site's jobs and projects back them with.
+- `/cv`: a print-friendly résumé made from the content. `/resume` opens it when no PDF is uploaded.
+- Social: a new admin page for your profiles. LinkedIn, GitHub, X, Bluesky, Mastodon, YouTube, Instagram, DEV,
+  Medium, Hashnode, Stack Overflow or any link show as icons. Ticked ones show their latest public posts
+  (Bluesky, Mastodon, DEV, Medium, Hashnode, Substack, YouTube or any RSS or Atom feed), read hourly by the
+  worker (`site.feeds_refresh`) and cached, so pages stay fast when a feed is down. LinkedIn, Instagram and X stay
+  links: they have no public feed, and nothing is scraped.
+- Share links on projects and posts (LinkedIn, X, Bluesky, Reddit, Hacker News, email, Copy link): plain links, no
+  tracking scripts.
+- Search and social cards: Twitter card tags, a JSON-LD graph with a fuller `Person` plus each page's
+  `CreativeWork` or `BlogPosting`, and last-changed dates in the sitemap.
+- The checklist (admin overview and the MCP `get_site_checklist` tool) also asks for a headline, open-to-work
+  roles and places, a scheduling link, your current focus, interests, skill levels and live posts; the optional
+  ones say so.
 - The Docker stack's network has a fixed subnet (`PORTFOLIO_SUBNET`, default `10.253.190.0/24`), so it starts on a machine where Docker's default address pools are used up.
 - MCP tools: AI clients such as Winston can see what's left to fill in, read the site's items and contact messages, mark messages read, retry delivery and save blog drafts. Admins only; off until `PORTFOLIO_MCP__ENABLED=true`; tokens per client with `portfolio mcp create`.
 - The real utilities-kit (a vendored wheel) replaces the stand-in in `packages/utilities-kit`.

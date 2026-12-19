@@ -1,6 +1,6 @@
 /** Form pieces the editors share: list fields, link rows, screenshot rows and the upload picker. */
 
-import { Button, HStack, IconButton, Input, Select, Textarea, VStack, useToast } from "@theyockaman/ui";
+import { Button, Checkbox, HStack, IconButton, Input, Select, Textarea, VStack, useToast } from "@theyockaman/ui";
 import { useEffect, useRef, useState } from "react";
 import { api, type Image, type Link, type Upload } from "../api";
 import { commaList, lines, move } from "../lib";
@@ -88,33 +88,41 @@ export function UploadPicker(props: {
   );
 }
 
-/** Label + URL rows: your profiles elsewhere. Each shows on the site as its platform's icon. */
+/** Label + URL rows: your profiles elsewhere. Each shows on the site as its platform's icon; a ticked one also shows
+ * its latest public posts when the platform has a public feed. */
 export function LinksField({ value, onChange }: { value: Link[]; onChange: (value: Link[]) => void }) {
   const set = (index: number, change: Partial<Link>) =>
     onChange(value.map((link, i) => (i === index ? { ...link, ...change } : link)));
   return (
-    <VStack gap={2}>
-      <strong>Your profiles</strong>
-      <p className="muted small">
-        Each shows as its platform's icon and tells search engines it's you: LinkedIn, GitHub, X, Instagram, YouTube,
-        Bluesky, Mastodon, Threads, TikTok, Medium, DEV, Substack, Stack Overflow, Kaggle, Hugging Face and more. Any
-        other address shows as a link icon. The label is what screen readers say; leave it empty for the platform's name.
-      </p>
+    <VStack gap={3}>
       {value.map((link, index) => (
-        <HStack key={index} gap={2} align="end" wrap>
-          <div style={{ flex: "0 1 10rem" }}>
-            <Input label="Label" placeholder="LinkedIn" value={link.label} onChange={(e) => set(index, { label: e.target.value })} />
-          </div>
-          <div style={{ flex: "1 1 16rem" }}>
-            <Input label="Address" type="url" value={link.url} placeholder="https://"
-              onChange={(e) => set(index, { url: e.target.value })} />
-          </div>
-          <IconButton icon="trash" label={`Remove ${link.label || "link"}`} variant="ghost"
-            onClick={() => onChange(value.filter((_, i) => i !== index))} />
-        </HStack>
+        <div key={index} className="link-row">
+          <HStack gap={2} align="end" wrap>
+            <div style={{ flex: "0 1 10rem" }}>
+              <Input label="Label" placeholder="LinkedIn" value={link.label} onChange={(e) => set(index, { label: e.target.value })} />
+            </div>
+            <div style={{ flex: "1 1 16rem" }}>
+              <Input label="Address" type="url" value={link.url} placeholder="https://"
+                onChange={(e) => set(index, { url: e.target.value })} />
+            </div>
+            <IconButton icon="trash" label={`Remove ${link.label || "link"}`} variant="ghost"
+              onClick={() => onChange(value.filter((_, i) => i !== index))} />
+          </HStack>
+          <HStack gap={4} align="end" wrap>
+            <Checkbox label="Show my latest posts" checked={!!link.feed} onChange={(e) => set(index, { feed: e.target.checked })} />
+            {link.feed && (
+              <div style={{ flex: "1 1 18rem" }}>
+                <Input label="Feed address (optional)" type="url" placeholder="https://example.com/rss.xml"
+                  hint="Only when the site can't work it out, e.g. a blog on its own domain."
+                  value={link.feed_url ?? ""} onChange={(e) => set(index, { feed_url: e.target.value })} />
+              </div>
+            )}
+          </HStack>
+        </div>
       ))}
       <div>
-        <Button variant="secondary" size="sm" leftIcon="plus" onClick={() => onChange([...value, { label: "", url: "" }])}>
+        <Button variant="secondary" size="sm" leftIcon="plus"
+          onClick={() => onChange([...value, { label: "", url: "", feed: false, feed_url: "" }])}>
           Add profile
         </Button>
       </div>

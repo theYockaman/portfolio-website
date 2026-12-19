@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from datetime import date
 from typing import Any, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, field_validator
@@ -37,6 +38,9 @@ GITHUB_USER = re.compile(r"^([A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38})?
 FILL = re.compile(r"\{\{\s*fill:\s*(.*?)\s*\}\}", re.S)
 SAFE_URL = re.compile(r"^(https?://|mailto:|/)", re.I)
 KINDS = ("case_study", "ai", "engineering", "other")
+WORK_MODES = ("remote", "hybrid", "onsite")
+LEVELS = ("expert", "advanced", "working", "learning")
+LEVEL_TITLES = {"expert": "Expert", "advanced": "Advanced", "working": "Working knowledge", "learning": "Learning"}
 Kind = Literal["case_study", "ai", "engineering", "other"]
 
 
@@ -62,16 +66,43 @@ def clean_list(values: Iterable[str]) -> list[str]:
 
 
 class Link(BaseModel):
-    """A labelled link (GitHub, LinkedIn, ...)."""
+    """A labelled link (GitHub, LinkedIn, ...). With ``feed``, the site shows its latest public posts when the
+    platform has a public feed (``feed_url`` names one by hand, e.g. a blog's RSS on its own domain)."""
 
     label: str
     url: str
+    feed: bool = False
+    feed_url: str = ""
 
     @field_validator("url")
     @classmethod
     def check_url(cls, value: str) -> str:
         """Only safe link schemes."""
         return safe_url(value)
+
+    @field_validator("feed_url")
+    @classmethod
+    def check_feed_url(cls, value: str) -> str:
+        """Empty, or an https address."""
+        value = value.strip()
+        if value and not value.lower().startswith("https://"):
+            raise ValueError("a feed address must start with https://")
+        return value
+
+
+class Interest(BaseModel):
+    """Something you're into outside work."""
+
+    title: str
+    note: str = ""
+
+    @field_validator("title")
+    @classmethod
+    def check_title(cls, value: str) -> str:
+        """Not empty."""
+        if not value.strip():
+            raise ValueError("an interest needs a title")
+        return value.strip()
 
 
 class Image(BaseModel):
@@ -94,10 +125,40 @@ class ProfileIn(BaseModel):
     links: list[Link] = []
     photo: str | None = None
     resume: str | None = None
-    accent: str = "#2563eb"
+    accent: str = ""                 # empty: ui-kit's accent
     seo_description: str = ""
     github_username: str = ""
     github_hidden: list[str] = []
+    open_to_work: bool = False
+    open_roles: list[str] = []
+    work_modes: list[str] = []
+    scheduling_url: str = ""
+    focus: str = ""
+    interests: list[Interest] = []
+
+    @field_validator("open_roles")
+    @classmethod
+    def check_open_roles(cls, value: list[str]) -> list[str]:
+        """No blank roles."""
+        return clean_list(value)
+
+    @field_validator("work_modes")
+    @classmethod
+    def check_modes(cls, value: list[str]) -> list[str]:
+        """Known modes only, in a fixed order."""
+        unknown = set(value) - set(WORK_MODES)
+        if unknown:
+            raise ValueError(f"work modes are {', '.join(WORK_MODES)}")
+        return [mode for mode in WORK_MODES if mode in value]
+
+    @field_validator("scheduling_url")
+    @classmethod
+    def check_scheduling(cls, value: str) -> str:
+        """Empty, or an https address (a Calendly or Cal.com page)."""
+        value = value.strip()
+        if value and not value.lower().startswith("https://"):
+            raise ValueError("the scheduling link must start with https://")
+        return value
 
     @field_validator("github_username")
     @classmethod
@@ -117,9 +178,10 @@ class ProfileIn(BaseModel):
     @field_validator("accent")
     @classmethod
     def check_accent(cls, value: str) -> str:
-        """A ``#rrggbb`` color."""
-        if not HEX.match(value):
-            raise ValueError("accent must be a #rrggbb color")
+        """A ``#rrggbb`` color, or empty for ui-kit's accent."""
+        value = value.strip()
+        if value and not HEX.match(value):
+            raise ValueError("accent must be a #rrggbb color, or empty")
         return value.lower()
 
     @field_validator("roles")
@@ -320,6 +382,7 @@ class SkillGroupIn(BaseModel):
 
     name: str
     skills: list[str] = []
+    levels: dict[str, str] = {}    # skill -> one of LEVELS; skills without one show no level
     sort: int = 0
 
     @field_validator("skills")
@@ -327,6 +390,15 @@ class SkillGroupIn(BaseModel):
     def check_skills(cls, value: list[str]) -> list[str]:
         """No blank entries."""
         return clean_list(value)
+
+    @field_validator("levels")
+    @classmethod
+    def check_levels(cls, value: dict[str, str]) -> dict[str, str]:
+        """Known levels only; an empty level means none."""
+        bad = {level for level in value.values() if level and level not in LEVELS}
+        if bad:
+            raise ValueError(f"skill levels are {', '.join(LEVELS)}")
+        return {skill.strip(): level for skill, level in value.items() if skill.strip() and level}
 
 
 class SkillGroup(SkillGroupIn):
@@ -429,6 +501,7 @@ class SiteContent(BaseModel):
     media: list[Media] = []
     posts: list[Post]
     github: dict[str, Any] = {}     # see github.public_view: empty when there's nothing to show
+    feeds: list[dict[str, Any]] = []   # see feeds.public_view: one entry per profile with cached posts
 
     def kind(self, kind: str, *, featured: bool = True) -> list[Project]:
         """Visible projects of one kind, featured or not."""
@@ -438,6 +511,32 @@ class SiteContent(BaseModel):
     def others(self) -> list[Project]:
         """The "All projects" list: every visible project that isn't featured."""
         return [p for p in self.projects if not p.featured]
+
+    @property
+    def featured(self) -> list[Project]:
+        """Featured projects, in display order."""
+        return [p for p in self.projects if p.featured]
+
+    @property
+    def current_job(self) -> Experience | None:
+        """The first job on the timeline with no end date."""
+        return next((job for job in self.experience if is_present(job.end)), None)
+
+    @property
+    def years_experience(self) -> int:
+        """Whole years since the earliest job on the timeline started (0 without dates)."""
+        starts = [job.start for job in self.experience if job.start]
+        if not starts:
+            return 0
+        return max(0, months_between(min(starts), "") // 12)
+
+    def evidence(self, skill: str) -> dict[str, int]:
+        """How the content backs a skill up: projects that list it, and years in jobs that list it."""
+        key = skill.casefold()
+        projects = sum(1 for p in self.projects if key in {t.casefold() for t in p.tech})
+        months = sum(months_between(job.start, job.end) for job in self.experience
+                     if job.start and key in {t.casefold() for t in job.tech})
+        return {"projects": projects, "years": months // 12}
 
 
 class SiteService:
@@ -601,14 +700,35 @@ class SiteService:
         if not profile.location:
             found.append(Placeholder(where="Profile", what="your location (optional)", link="#/profile"))
         if not any("linkedin" in link.url.lower() for link in profile.links):
-            found.append(Placeholder(where="Profile", what="your LinkedIn link (optional)", link="#/profile"))
-        found += fills("Profile", "#/profile", profile.model_dump(mode="json"))
+            found.append(Placeholder(where="Social", what="your LinkedIn link (optional)", link="#/social"))
         if not self.session.scalar(select(func.count()).select_from(ImportRow).where(ImportRow.source == "linkedin")):
             found.append(Placeholder(where="LinkedIn", what="download your LinkedIn data export and import it",
                                      link="#/import"))
         if not self.count("education"):
             found.append(Placeholder(where="Education", what="your education (the LinkedIn import fills it)",
                                      link="#/education"))
+        if not markdown_text(profile.pitch):
+            found.append(Placeholder(where="Profile", what="a headline: one line on what you do and for whom",
+                                     link="#/profile"))
+        if profile.open_to_work and not profile.open_roles:
+            found.append(Placeholder(where="Open to work", what="the roles you're open to", link="#/profile"))
+        if profile.open_to_work and not profile.work_modes:
+            found.append(Placeholder(where="Open to work", what="remote, hybrid or on-site", link="#/profile"))
+        if not profile.scheduling_url:
+            found.append(Placeholder(where="Open to work", what="a scheduling link, Calendly or Cal.com (optional)",
+                                     link="#/profile"))
+        if not profile.focus:
+            found.append(Placeholder(where="Profile", what="what you're focused on now (optional)", link="#/profile"))
+        if not profile.interests:
+            found.append(Placeholder(where="Profile", what="interests outside work (optional)", link="#/profile"))
+        if not any(link.feed for link in profile.links):
+            found.append(Placeholder(where="Social", what="live posts from a social profile or blog (optional)",
+                                     link="#/social"))
+        found += fills("Profile", "#/profile", profile.model_dump(mode="json"))
+        for group in self.items("skills"):
+            if group.skills and not group.levels:
+                found.append(Placeholder(where=f"Skills: {group.name}", what="skill levels (optional)",
+                                         link=f"#/skills/{group.id}"))
         if not profile.github_username:
             found.append(Placeholder(where="GitHub", what="your GitHub username, for live repositories",
                                      link="#/github"))
@@ -694,4 +814,22 @@ def kind_title(kind: str) -> str:
 def is_present(end: str) -> bool:
     """Whether an experience entry is current."""
     return not end
+
+
+def months_between(start: str, end: str) -> int:
+    """Whole months from ``start`` to ``end`` (``YYYY`` or ``YYYY-MM``; an empty end is this month)."""
+    def parse(value: str) -> int:
+        """A date as a count of months."""
+        year, _, number = value.partition("-")
+        return int(year) * 12 + (int(number) - 1 if number else 0)
+    if not start:
+        return 0
+    today = date.today()
+    finish = parse(end) if end else today.year * 12 + today.month - 1
+    return max(0, finish - parse(start) + 1)
+
+
+def markdown_text(value: str) -> str:
+    """``value`` without placeholders, stripped: empty when only placeholders are left."""
+    return FILL.sub("", value or "").strip()
 

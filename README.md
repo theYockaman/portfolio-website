@@ -12,38 +12,52 @@ background worker) and [ui-kit](https://github.com/theYockaman/ui-kit) (`@theyoc
 | --- | --- | --- |
 | ![Home page on a phone, light theme](docs/screenshots/phone-light.png) | ![Home page on a phone, dark theme](docs/screenshots/phone-dark.png) | ![The admin's overview of placeholders left to fill in](docs/screenshots/admin-overview.png) |
 
-| Live GitHub section | LinkedIn import | GitHub settings |
+| Activity: GitHub and live posts | Résumé page | Social settings |
 | --- | --- | --- |
-| ![The home page's GitHub section: public repositories, recently updated](docs/screenshots/desktop-github.png) | ![The admin's LinkedIn import page](docs/screenshots/admin-import.png) | ![The admin's GitHub page: username and which repositories show](docs/screenshots/admin-github.png) |
+| ![The home page's Activity section: public repositories, recently updated](docs/screenshots/desktop-github.png) | ![The print-friendly résumé page made from the content](docs/screenshots/desktop-cv.png) | ![The admin's Social page: profiles and which show live posts](docs/screenshots/admin-social.png) |
+
+| LinkedIn import | GitHub settings | Open to work |
+| --- | --- | --- |
+| ![The admin's LinkedIn import page](docs/screenshots/admin-import.png) | ![The admin's GitHub page: username and which repositories show](docs/screenshots/admin-github.png) | ![The admin's profile page: open to work, roles and scheduling link](docs/screenshots/admin-profile.png) |
 
 ## What's on the site
 
-- **First screen:** name, a one-line pitch, roles, availability, **Download résumé** and **Contact me**, all
-  visible without scrolling, on a phone too.
-- **Work:** featured projects grouped as work case studies, AI and automation, and engineering. Each has
-  problem → what I built → result, screenshots and its own page (`/projects/<slug>`). Private repositories say
+- **First screen:** name, a headline (what you do and for whom), roles, an **Open to …** badge (the roles you
+  want, remote, hybrid or on-site), **Hire me** / **Contact me**, **Résumé** and an optional **Book a call**
+  (Calendly or Cal.com), your profile icons, a few facts counted from the content, and a **Now** card. All
+  visible without scrolling on a desktop; stacked on a phone.
+- **About:** your story and interests outside work.
+- **Selected work:** featured projects grouped as work case studies, AI and automation, and engineering. Each has
+  problem → what I built → outcome, screenshots and its own page (`/projects/<slug>`). Private repositories say
   "demo on request" instead of a dead link.
-- **Experience:** a timeline with measurable wins. **Education and certifications.** **Skills:** grouped.
-  **All projects:** a curated list. All of these can be filled from your **LinkedIn** data export
+- **Experience:** a timeline with measurable wins. **Education and certifications.** **Skills:** grouped, each
+  with an optional level and the years and project counts the content backs it with (no logo wall).
+  **All projects:** a curated list. These can be filled from your **LinkedIn** data export
   ([docs/linkedin-import.md](docs/linkedin-import.md)), then edited; importing again keeps your edits.
-- **GitHub, live:** your public repositories (pinned, or recently updated, with languages and stars) and, with a
-  token, a contribution heatmap. Refreshed hourly; the featured projects above stay hand-picked, and private
-  repositories only ever appear as projects you add yourself.
-- **Your profiles elsewhere** (LinkedIn, GitHub, X, Instagram, YouTube, Bluesky and more) as icon links marked
-  `rel="me"`, and **media**: YouTube and Vimeo videos play in place; other posts show as links.
-- **Contact form:** a honeypot field, a per-sender and an hourly limit. Messages go to
-  [notifications-kit](https://github.com/theYockaman/notifications-kit) by webhook, with email as the fallback,
-  and always land in the admin's **Messages** page.
-- **Blog:** built, and hidden (no nav link, no `/blog` page, not in the sitemap) until a post is published.
-- Dark and light themes (follows the system, with a switch), keyboard and screen-reader friendly, prints cleanly,
-  works without JavaScript. Meta tags, Open Graph, JSON-LD, `sitemap.xml` and `robots.txt`.
+- **Activity, live:** your public GitHub repositories (pinned, or recently updated) and, with a token, a
+  contribution heatmap; plus the latest public posts from the profiles you tick: Bluesky, Mastodon, DEV, Medium,
+  Hashnode, Substack, YouTube or any RSS or Atom feed. The worker reads them hourly and pages only read the cache,
+  so they stay fast and keep the last good posts when a feed is down. LinkedIn, Instagram and X have no public
+  feed, so they stay links; nothing is scraped.
+- **Your profiles elsewhere** (LinkedIn, GitHub, X, Bluesky, Mastodon, YouTube, Instagram, DEV, Medium, Hashnode,
+  Stack Overflow, any link) as icons marked `rel="me"`, and **media**: YouTube and Vimeo videos play in place.
+- **Résumé:** your PDF, or `/cv`, a one-page résumé made from the content that prints or saves as a PDF cleanly.
+- **Contact:** a section with the form, your email, the booking link and the résumé. The form has a honeypot
+  field and rate limits; messages go to [notifications-kit](https://github.com/theYockaman/notifications-kit) by
+  webhook, with email as the fallback, and always land in the admin's **Messages** page.
+- **Blog:** hidden until a post is published. Projects and posts have **share links** (LinkedIn, X, Bluesky,
+  Reddit, Hacker News, email, Copy link): plain links, no tracking scripts.
+- Dark and light themes on ui-kit's tokens (follows the system, with a switch), keyboard and screen-reader
+  friendly, works without JavaScript. Open Graph and Twitter cards, a JSON-LD `Person` (plus each page's own
+  item), `sitemap.xml` with last-changed dates and `robots.txt`.
 
 ## The admin
 
-`/admin/` is for you alone: sign in as the admin you made on the server. It edits the profile (pitch, about,
-profiles elsewhere, accent color, photo and résumé PDF), projects, experience, education, certifications, skills,
-media and posts, uploads images, imports your LinkedIn export, picks which GitHub repositories show, and shows
-contact messages. **Overview** lists every placeholder still on the site, each linking to where you fix it.
+`/admin/` is for you alone: sign in as the admin you made on the server. It edits the profile (headline, open to
+work, scheduling link, current focus, interests, story, accent color, photo and résumé PDF), your social profiles
+and which show live posts, projects, experience, education, certifications, skills and their levels, media and
+posts, uploads images, imports your LinkedIn export, picks which GitHub repositories show, and shows contact
+messages. **Overview** lists every placeholder still on the site, each linking to where you fix it.
 
 In text, a placeholder looks like `{{fill: what to write}}`. The public site shows it highlighted, so nothing
 half-written goes unnoticed. The starter content in [content/site/seed.json](content/site/seed.json) uses them

@@ -15,6 +15,7 @@ import { AccountPage } from "./pages/Account";
 import { CollectionPage } from "./pages/Collections";
 import { FilesPage } from "./pages/Files";
 import { GitHubPage } from "./pages/GitHub";
+import { SocialPage } from "./pages/Social";
 import { ImportPage } from "./pages/Import";
 import { MessagesPage } from "./pages/Messages";
 import { OverviewPage } from "./pages/Overview";
@@ -66,6 +67,8 @@ function Page({ parts, unread, refreshUnread }: { parts: string[]; unread: numbe
       return <ImportPage />;
     case "github":
       return <GitHubPage />;
+    case "social":
+      return <SocialPage />;
     case "files":
       return <FilesPage />;
     case "messages":
@@ -100,7 +103,7 @@ function Admin({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           item("Experience", "experience", "history"), item("Education", "education", "graduation-cap"),
           item("Certifications", "certifications", "award"), item("Skills", "skills", "list-checks"),
           item("Media", "media", "video"), item("Posts", "posts", "file-text"), item("Files", "files", "folder")] },
-        { title: "Connected", items: [item("LinkedIn import", "import", "upload"), item("GitHub", "github", "github")] },
+        { title: "Connected", items: [item("LinkedIn import", "import", "upload"), item("GitHub", "github", "github"), item("Social", "social", "share")] },
         { title: "Inbox", items: [item("Messages", "messages", "inbox", unread)] },
         { title: "You", items: [item("Account", "account", "key")] },
       ]}

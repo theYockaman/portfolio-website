@@ -25,10 +25,11 @@ Hash routes in [src/main.tsx](src/main.tsx), one file each in [src/pages/](src/p
 | Route | Page |
 | --- | --- |
 | `#/` | Overview: placeholders still on the site, each linking to its editor, and whether contact delivery is set up. |
-| `#/profile` | Name, pitch, roles, availability, links, about, accent color, photo and résumé. |
+| `#/profile` | Name, headline, roles, location, email; open to work (roles, remote/hybrid/on-site, availability, scheduling link); what you're focused on now and interests outside work; your story; résumé PDF and photo; accent color and search description. |
 | `#/projects`, `#/experience`, `#/education`, `#/certifications`, `#/skills`, `#/media`, `#/posts` | Lists with reordering, and an editor for each item. |
 | `#/import` | Import a LinkedIn data export: choose the zip, check the preview, import. |
 | `#/github` | The GitHub username, which public repositories show, and Refresh now. |
+| `#/social` | Your profiles elsewhere (shown as icons), which of them show their latest posts, each feed's last read, and Read feeds now. |
 | `#/files` | Uploaded images and PDFs. |
 | `#/messages` | Contact messages: read, retry delivery, delete. |
 | `#/account` | Change your password. |

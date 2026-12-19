@@ -22,6 +22,7 @@ from portfolio.features.site.service import (
     ProfileIn,
     ProjectIn,
     SiteService,
+    SkillGroupIn,
 )
 
 REPO = Path(__file__).resolve().parents[3]
@@ -94,7 +95,49 @@ def test_placeholders_list_what_is_left(site: SiteService) -> None:
                      ("Experience: C", "wins: hours"),
                      ("LinkedIn", "download your LinkedIn data export and import it"),
                      ("Education", "your education (the LinkedIn import fills it)"),
-                     ("GitHub", "your GitHub username, for live repositories")}
+                     ("GitHub", "your GitHub username, for live repositories"),
+                     ("Profile", "a headline: one line on what you do and for whom"),
+                     ("Profile", "what you're focused on now (optional)"),
+                     ("Profile", "interests outside work (optional)"),
+                     ("Open to work", "a scheduling link, Calendly or Cal.com (optional)"),
+                     ("Social", "live posts from a social profile or blog (optional)")}
+
+
+def test_hiring_fields_are_checked_and_listed(site: SiteService) -> None:
+    """Open-to-work, scheduling, interests and skill levels are validated, and the checklist asks for what's left."""
+    with pytest.raises(ValueError, match="work modes"):
+        ProfileIn(work_modes=["moon"])
+    with pytest.raises(ValueError, match="https://"):
+        ProfileIn(scheduling_url="http://cal.example/me")
+    with pytest.raises(ValueError, match="#rrggbb"):
+        ProfileIn(accent="blue")
+    assert ProfileIn(accent="").accent == "" and ProfileIn(work_modes=["onsite", "remote"]).work_modes == [
+        "remote", "onsite"]
+    with pytest.raises(ValueError, match="skill levels"):
+        SkillGroupIn(name="G", skills=["Go"], levels={"Go": "wizard"})
+    site.save_profile(ProfileIn(name="Ada Example", pitch="I build tools.", open_to_work=True, focus="Shipping",
+                                interests=[{"title": "Climbing"}], scheduling_url="https://cal.example/ada",
+                                links=[{"label": "Blog", "url": "https://ada.example", "feed": True}]))
+    site.create("skills", SkillGroupIn(name="Languages", skills=["Python"]))
+    found = {(p.where, p.what) for p in site.placeholders()}
+    assert ("Open to work", "the roles you're open to") in found
+    assert ("Open to work", "remote, hybrid or on-site") in found
+    assert ("Skills: Languages", "skill levels (optional)") in found
+    assert not {what for where, what in found if where == "Social"} - {"your LinkedIn link (optional)"}
+    assert ("Profile", "a headline: one line on what you do and for whom") not in found
+
+
+def test_skill_evidence_comes_from_jobs_and_projects(site: SiteService) -> None:
+    """A skill's years and project count come from the content that lists it; nothing is made up."""
+    site.create("projects", ProjectIn(slug="a", title="A", tech=["Python", "React"]))
+    site.create("projects", ProjectIn(slug="b", title="B", tech=["python"]))
+    site.create("experience", ExperienceIn(company="C", role="R", start="2020-01", end="2021-12", tech=["Python"]))
+    site.create("experience", ExperienceIn(company="D", role="R", start="2022-01", end="2022-12", tech=["Go"]))
+    content = site.content()
+    assert content.evidence("Python") == {"projects": 2, "years": 2}
+    assert content.evidence("Go") == {"projects": 0, "years": 1}
+    assert content.evidence("Rust") == {"projects": 0, "years": 0}
+    assert content.years_experience >= 6 and content.current_job is None
 
 
 def test_markdown_escapes_and_formats() -> None:

@@ -1,9 +1,13 @@
 {% extends "base.html" %}
+{% from "_macros.html" import ui, share %}
 {% block main %}
-  <article class="section case" aria-labelledby="post-title">
-    <p class="crumbs"><a href="/blog">← Writing</a></p>
-    <h1 id="post-title" class="case-title">{{ post.title }}</h1>
-    {% if post.published_at %}<p class="where"><time datetime="{{ post.published_at }}">{{ post.published_at[:10] }}</time></p>{% endif %}
-    <div class="prose">{{ post.body | md }}</div>
+  <article class="section page" aria-labelledby="post-title">
+    <div class="wrap narrow">
+      <p class="crumbs"><a href="/blog">{{ ui("arrow-left", 16) }}Writing</a></p>
+      <h1 id="post-title" class="page-title">{{ post.title }}</h1>
+      <p class="byline">{{ profile.name }}{% if post.published_at %} · <time datetime="{{ post.published_at }}">{{ post.published_at | day }}</time>{% endif %}</p>
+      <div class="prose">{{ post.body | md }}</div>
+      {{ share(canonical, post.title) }}
+    </div>
   </article>
 {% endblock %}

@@ -1,9 +1,41 @@
-{% macro shot(image, loading="lazy", sizes="(min-width: 1024px) 640px, 100vw") %}
+{# Pieces the pages share. Stroked UI icons are drawn here; brand icons come from icon() (icons.py). #}
+
+{% macro ui(name, size=18) %}
+  <svg class="ui-icon" viewBox="0 0 24 24" width="{{ size }}" height="{{ size }}" aria-hidden="true" focusable="false">
+  {%- if name == "arrow-right" %}<path d="M5 12h14m-6-6 6 6-6 6"/>
+  {%- elif name == "arrow-up-right" %}<path d="M7 17 17 7M8 7h9v9"/>
+  {%- elif name == "arrow-left" %}<path d="M19 12H5m6 6-6-6 6-6"/>
+  {%- elif name == "download" %}<path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/>
+  {%- elif name == "calendar" %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>
+  {%- elif name == "map-pin" %}<path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>
+  {%- elif name == "mail" %}<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
+  {%- elif name == "briefcase" %}<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>
+  {%- elif name == "file" %}<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>
+  {%- elif name == "printer" %}<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/>
+  {%- elif name == "link" %}<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>
+  {%- elif name == "sun" %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+  {%- elif name == "moon" %}<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+  {%- elif name == "lock" %}<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+  {%- elif name == "image" %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>
+  {%- elif name == "hackernews" %}<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 7 4 6 4-6m-4 6v5"/>
+  {%- else %}<circle cx="12" cy="12" r="9"/>{% endif %}
+  </svg>
+{% endmacro %}
+
+{% macro section_head(id, eyebrow, title, lead="") %}
+  <header class="section-head">
+    <p class="eyebrow">{{ eyebrow }}</p>
+    <h2 id="{{ id }}" class="section-title">{{ title }}</h2>
+    {% if lead %}<p class="lead">{{ lead }}</p>{% endif %}
+  </header>
+{% endmacro %}
+
+{% macro shot(image, loading="lazy", sizes="(min-width: 1024px) 560px, 100vw") %}
   {% if image.src %}
   <img src="/uploads/{{ image.src }}" alt="{{ image.alt }}" loading="{{ loading }}" decoding="async" sizes="{{ sizes }}">
   {% else %}
   <div class="shot-placeholder" role="img" aria-label="Screenshot coming soon{{ ': ' ~ image.alt if image.alt }}">
-    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg>
+    {{ ui("image", 28) }}
     <span>Screenshot coming soon</span>
   </div>
   {% endif %}
@@ -17,10 +49,10 @@
 
 {% macro project_links(project, detail=True) %}
   <p class="card-links">
-    {% if detail %}<a href="/projects/{{ project.slug }}">Read the case study<span class="visually-hidden">: {{ project.title }}</span> →</a>{% endif %}
-    {% if project.repo_url and project.repo_public %}<a href="{{ project.repo_url }}" rel="noopener">Code<span class="visually-hidden"> for {{ project.title }}</span></a>{% endif %}
-    {% if project.repo_url and not project.repo_public %}<span class="private" title="The code is in a private repository; a walkthrough is available on request.">Private repo · demo on request</span>{% endif %}
-    {% if project.live_url %}<a href="{{ project.live_url }}" rel="noopener">Live<span class="visually-hidden"> {{ project.title }}</span></a>{% endif %}
+    {% if detail %}<a class="arrow-link" href="/projects/{{ project.slug }}">Read the case study<span class="visually-hidden">: {{ project.title }}</span> {{ ui("arrow-right", 16) }}</a>{% endif %}
+    {% if project.repo_url and project.repo_public %}<a href="{{ project.repo_url }}" rel="noopener">{{ icon("github", 16) }} Code<span class="visually-hidden"> for {{ project.title }}</span></a>{% endif %}
+    {% if project.repo_url and not project.repo_public %}<span class="private" title="The code is in a private repository; a walkthrough is available on request.">{{ ui("lock", 14) }} Private repo · demo on request</span>{% endif %}
+    {% if project.live_url %}<a href="{{ project.live_url }}" rel="noopener">{{ ui("arrow-up-right", 16) }} Live<span class="visually-hidden"> {{ project.title }}</span></a>{% endif %}
   </p>
 {% endmacro %}
 
@@ -30,15 +62,51 @@
       {{ shot(project.images[0] if project.images else {"src": "", "alt": project.title}, "eager" if first else "lazy") }}
     </a>
     <div class="card-body">
-      <h3 id="p-{{ project.slug }}"><a href="/projects/{{ project.slug }}">{{ project.title }}</a></h3>
+      <p class="eyebrow">{{ kind_title(project.kind) }}</p>
+      <h3 id="p-{{ project.slug }}" class="card-title"><a href="/projects/{{ project.slug }}">{{ project.title }}</a></h3>
       {% if project.summary %}<p class="summary">{{ project.summary | md_inline }}</p>{% endif %}
+      {% if project.problem or project.built %}
       <dl class="pbr">
-        {% if project.problem %}<div><dt>Problem</dt><dd>{{ project.problem | plain(220) }}</dd></div>{% endif %}
-        {% if project.built %}<div><dt>What I built</dt><dd>{{ project.built | plain(220) }}</dd></div>{% endif %}
-        {% if project.result %}<div><dt>Result</dt><dd>{{ project.result | md_inline }}</dd></div>{% endif %}
+        {% if project.problem %}<div><dt>Problem</dt><dd>{{ project.problem | plain(180) }}</dd></div>{% endif %}
+        {% if project.built %}<div><dt>What I built</dt><dd>{{ project.built | plain(180) }}</dd></div>{% endif %}
       </dl>
+      {% endif %}
+      {% if project.result %}
+      <div class="outcome"><p class="outcome-label">Outcome</p><p>{{ project.result | md_inline }}</p></div>
+      {% endif %}
       {{ tags(project.tech) }}
       {{ project_links(project) }}
     </div>
   </article>
 {% endmacro %}
+
+{% macro share(url, title) %}
+  <aside class="share" aria-label="Share this page">
+    <p class="eyebrow">Share</p>
+    <ul>
+      {% for link in share_links(url, title) %}
+      <li><a href="{{ link.href }}" rel="noopener noreferrer nofollow" target="_blank" aria-label="Share on {{ link.name }}" title="Share on {{ link.name }}">
+        {%- if link.key == "hackernews" %}{{ ui("hackernews", 18) }}{% else %}{{ icon(link.key, 18) }}{% endif -%}
+      </a></li>
+      {% endfor %}
+      <li><button type="button" class="copy-link" data-copy="{{ url }}" hidden>{{ ui("link", 18) }}<span data-copy-label>Copy link</span></button></li>
+    </ul>
+  </aside>
+{% endmacro %}
+
+{% macro socials(profile, size=20, label="Elsewhere") %}
+  {% if profile.email or profile.links %}
+  <ul class="socials" aria-label="{{ label }}">
+    {% for link in profile.links %}
+    {% set where = platform(link.url) %}
+    <li><a href="{{ link.url }}" rel="me noopener" aria-label="{{ link.label or where.name }}" title="{{ link.label or where.name }}">{{ icon(where.key, size) }}</a></li>
+    {% endfor %}
+    {% if profile.email %}<li><a href="mailto:{{ profile.email }}" aria-label="Email {{ profile.email }}" title="{{ profile.email }}">{{ icon("email", size) }}</a></li>{% endif %}
+  </ul>
+  {% endif %}
+{% endmacro %}
+
+{% macro open_to(profile) -%}
+  Open to {{ profile.open_roles | join(", ") if profile.open_roles else "new roles" }}
+  {%- if profile.work_modes %} · {% for mode in profile.work_modes %}{{ mode_title(mode) }}{% if not loop.last %} / {% endif %}{% endfor %}{% endif %}
+{%- endmacro %}
